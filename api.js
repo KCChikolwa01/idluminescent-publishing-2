@@ -389,14 +389,19 @@
   }
 
   function shortExcerpt(it) {
-    /* List cards: top snippet only — never the full body. Listen stays available. */
-    var ex = String(it.excerpt || "").trim();
-    if (!ex && it.content) {
-      ex = String(it.content).trim().replace(/\s+/g, " ");
-    }
-    if (ex.length > 180) ex = ex.slice(0, 177).replace(/\s+\S*$/, "") + "…";
-    return ex;
-  }
+  var raw = String(it.content || "").replace(/\r\n/g, "\n").trim();
+  raw = raw.replace(/^#{1,3}\s+/gm, "").replace(/\*\*([^*]+)\*\*/g, "$1");
+  var parts = raw.split(/\n\s*\n/).map(function (p) {
+    return p.replace(/\s+/g, " ").trim();
+  }).filter(function (p) {
+    return p && !/^[-*•]\s+/.test(p) && !/^\d+\.\s+/.test(p);
+  });
+  var text = parts[0] || "";
+  if (text.length < 90 && parts[1]) text = text + " " + parts[1];
+  if (!text) text = String(it.excerpt || "").trim();
+  if (text.length > 320) text = text.slice(0, 317).replace(/\s+\S*$/, "") + "…";
+  return text;
+}
 
   function addShareButton(parent, it, url) {
     var btn = document.createElement("button");

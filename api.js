@@ -121,50 +121,57 @@
 
   /* Block: ## / ### headings, bullet lists (- or *), paragraphs. */
   function appendRichText(parent, content) {
-    var raw = String(content || "").replace(/\r\n/g, "\n").trim();
-    if (!raw) return;
-    var blocks = raw.split(/\n\s*\n/);
-    if (blocks.length === 1 && raw.indexOf("\n") !== -1) {
-      blocks = raw.split("\n");
-    }
-    function isBullet(line) { return /^[-*•]\s+/.test(line); }
-    function isNumbered(line) { return /^\d+\.\s+/.test(line); }
-    blocks.forEach(function (block) {
-      var lines = String(block || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
-      if (!lines.length) return;
-      if (lines.every(isBullet) || lines.every(isNumbered)) {
-        var numbered = lines.every(isNumbered);
-        var list = document.createElement(numbered ? "ol" : "ul");
-        list.className = "api-list-items";
-        lines.forEach(function (line) {
-          var li = document.createElement("li");
-          linkify(li, numbered ? line.replace(/^\d+\.\s+/, "") : line.replace(/^[-*•]\s+/, ""));
-          list.appendChild(li);
-        });
-        parent.appendChild(list);
-        return;
-      }
-      var line = lines.join("\n");
-      var h3 = line.match(/^###\s+(.+)$/);
-      var h2 = line.match(/^##\s+(.+)$/);
-      var h1 = line.match(/^#\s+(.+)$/);
-      if (h3) {
-        parent.appendChild(el("h3", "api-subhead", h3[1].trim()));
-        return;
-      }
-      if (h2) {
-        parent.appendChild(el("h2", "api-subhead", h2[1].trim()));
-        return;
-      }
-      if (h1) {
-        parent.appendChild(el("h2", "api-subhead", h1[1].trim()));
-        return;
-      }
-      var p = el("p", "api-text");
-      linkify(p, line);
-      parent.appendChild(p);
-    });
+  var raw = String(content || "").replace(/\r\n/g, "\n").trim();
+  if (!raw) return;
+  var blocks = raw.split(/\n\s*\n/);
+  if (blocks.length === 1 && raw.indexOf("\n") !== -1) blocks = raw.split("\n");
+
+  function isBullet(line) { return /^[-*•]\s+/.test(line); }
+  function isNumbered(line) { return /^\d+\.\s+/.test(line); }
+  function headingText(line) {
+    var bold = line.match(/^\*\*([^*]+)\*\*$/);
+    if (bold) return bold[1].trim();
+    var h3 = line.match(/^###\s+(.+)$/);
+    if (h3) return h3[1].trim();
+    var h2 = line.match(/^##\s+(.+)$/);
+    if (h2) return h2[1].trim();
+    var h1 = line.match(/^#\s+(.+)$/);
+    if (h1) return h1[1].trim();
+    if (line.length < 8 || line.length > 78) return "";
+    if (/[.!?;,:]$/.test(line)) return "";
+    if (isBullet(line) || isNumbered(line)) return "";
+    if (!/^[A-Z0-9]/.test(line)) return "";
+    return line;
   }
+
+  blocks.forEach(function (block) {
+    var lines = String(block || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    if (!lines.length) return;
+    if (lines.every(isBullet) || lines.every(isNumbered)) {
+      var numbered = lines.every(isNumbered);
+      var list = document.createElement(numbered ? "ol" : "ul");
+      list.className = "api-list-items";
+      lines.forEach(function (line) {
+        var li = document.createElement("li");
+        linkify(li, numbered ? line.replace(/^\d+\.\s+/, "") : line.replace(/^[-*•]\s+/, ""));
+        list.appendChild(li);
+      });
+      parent.appendChild(list);
+      return;
+    }
+    if (lines.length === 1) {
+      var head = headingText(lines[0]);
+      if (head) {
+        var level = /^##(?!#)/.test(lines[0]) ? "h2" : "h3";
+        parent.appendChild(el(level, "api-subhead", head.replace(/:$/, "")));
+        return;
+      }
+    }
+    var p = el("p", "api-text");
+    linkify(p, lines.join("\n"));
+    parent.appendChild(p);
+  });
+}
 
   function dedupe(items, kind) {
     var seenSlug = {}, seenTitle = {}, seenId = {};

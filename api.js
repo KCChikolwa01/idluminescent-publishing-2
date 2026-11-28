@@ -397,15 +397,29 @@
 
   function shortExcerpt(it) {
   var raw = String(it.content || "").replace(/\r\n/g, "\n").trim();
-  raw = raw.replace(/^#{1,3}\s+/gm, "").replace(/\*\*([^*]+)\*\*/g, "$1");
-  var parts = raw.split(/\n\s*\n/).map(function (p) {
-    return p.replace(/\s+/g, " ").trim();
-  }).filter(function (p) {
-    return p && !/^[-*•]\s+/.test(p) && !/^\d+\.\s+/.test(p);
+  var blocks = raw.split(/\n\s*\n/).map(function (p) { return p.trim(); }).filter(Boolean);
+
+  function isHeading(block) {
+    var line = block.replace(/\s+/g, " ").trim();
+    if (!line || line.indexOf("  ") !== -1 && block.indexOf("\n") !== -1) return false;
+    if (block.indexOf("\n") !== -1) return false;
+    if (/^#{1,3}\s+/.test(line) || /^\*\*[^*]+\*\*$/.test(line)) return true;
+    if (line.length < 8 || line.length > 78) return false;
+    if (/[.!?;,:]$/.test(line)) return false;
+    if (/^[-*•]\s+/.test(line) || /^\d+\.\s+/.test(line)) return false;
+    return /^[A-Z0-9]/.test(line);
+  }
+
+  var parts = [];
+  blocks.forEach(function (block) {
+    if (isHeading(block)) return;
+    var text = block.replace(/^#{1,3}\s+/gm, "").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\s+/g, " ").trim();
+    if (!text || /^[-*•]\s+/.test(text) || /^\d+\.\s+/.test(text)) return;
+    parts.push(text);
   });
-  var text = parts[0] || "";
+
+  var text = parts[0] || String(it.excerpt || "").trim();
   if (text.length < 90 && parts[1]) text = text + " " + parts[1];
-  if (!text) text = String(it.excerpt || "").trim();
   if (text.length > 320) text = text.slice(0, 317).replace(/\s+\S*$/, "") + "…";
   return text;
 }

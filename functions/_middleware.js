@@ -1,5 +1,7 @@
 /* Puts the real title, description and picture into the link preview
-   for a shared note, article or newsletter letter. */
+   for a shared note, article or newsletter letter.
+   WhatsApp will not show a picture larger than about 300 KB, so the
+   preview uses a compressed JPEG. The page itself still shows the original. */
 var API = "https://api.idluminescent.co.za/api/public/";
 
 var ROUTES = [
@@ -10,11 +12,11 @@ var ROUTES = [
 
 function escapeHtml(value) {
   return String(value || "")
-    .replace(/\u0026/g, "\u0026amp;")
-    .replace(/</g, "\u0026lt;")
-    .replace(/>/g, "\u0026gt;")
-    .replace(/"/g, "\u0026quot;")
-    .replace(/'/g, "\u0026#39;");
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function absoluteImage(value) {
@@ -29,6 +31,13 @@ function firstImage(item) {
   if (item && Array.isArray(item.images) && item.images.length) return absoluteImage(item.images[0]);
   if (item && item.image_url) return absoluteImage(item.image_url);
   return "https://idluminescent.co.za/og.jpg";
+}
+
+/* A JPEG preview small enough for WhatsApp. */
+function previewImage(url) {
+  var picture = absoluteImage(url);
+  if (picture.indexOf("https://idluminescent.co.za/og.jpg") === 0) return picture;
+  return "https://wsrv.nl/?url=" + encodeURIComponent(picture) + "&w=1200&h=630&fit=cover&output=jpg&q=60";
 }
 
 function setMeta(html, attr, key, value) {
@@ -75,7 +84,7 @@ export async function onRequest(context) {
 
   var title = String(item.title || "ID Luminescent Publishing") + " — ID Luminescent Publishing";
   var description = String(item.excerpt || item.title || "").trim();
-  var image = firstImage(item);
+  var image = previewImage(firstImage(item));
   var pageUrl = url.origin + url.pathname + url.search;
   var html = await response.text();
   html = html.replace(/<title>[^<]*<\/title>/i, "<title>" + escapeHtml(title) + "</title>");
@@ -83,6 +92,10 @@ export async function onRequest(context) {
   html = setMeta(html, "property", "og:title", title);
   html = setMeta(html, "property", "og:description", description);
   html = setMeta(html, "property", "og:image", image);
+  html = setMeta(html, "property", "og:image:secure_url", image);
+  html = setMeta(html, "property", "og:image:type", "image/jpeg");
+  html = setMeta(html, "property", "og:image:width", "1200");
+  html = setMeta(html, "property", "og:image:height", "630");
   html = setMeta(html, "property", "og:url", pageUrl);
   html = setMeta(html, "name", "twitter:card", "summary_large_image");
   html = setMeta(html, "name", "twitter:image", image);

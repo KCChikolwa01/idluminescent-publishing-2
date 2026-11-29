@@ -151,11 +151,21 @@
       if (isBullet(line) || isNumbered(line)) {
         var kind = isNumbered(line) ? "ol" : "ul";
         var items = [];
-        var first = line;
         i -= 1;
         while (i < lines.length) {
           var cur = String(lines[i] || "").trim();
-          if (!cur) { i += 1; break; }
+          /* Allow blank lines between list items so 1. 2. 3. stay one list */
+          if (!cur) {
+            var j = i + 1;
+            while (j < lines.length && !String(lines[j] || "").trim()) j += 1;
+            var peek = j < lines.length ? String(lines[j] || "").trim() : "";
+            if (peek && ((kind === "ul" && isBullet(peek)) || (kind === "ol" && isNumbered(peek)))) {
+              i = j;
+              continue;
+            }
+            i += 1;
+            break;
+          }
           if (kind === "ul" && isBullet(cur)) {
             items.push(cur.replace(/^[-*•]\s+/, ""));
             i += 1;

@@ -410,14 +410,35 @@
   }
 
   function shortExcerpt(it) {
-    /* List cards: top snippet only — never the full body. Listen stays available. */
-    var ex = String(it.excerpt || "").trim();
-    if (!ex && it.content) {
-      ex = String(it.content).trim().replace(/\s+/g, " ");
-    }
-    if (ex.length > 180) ex = ex.slice(0, 177).replace(/\s+\S*$/, "") + "…";
-    return ex;
+  var raw = String(it.content || "").replace(/\r\n/g, "\n").trim();
+  var blocks = raw.split(/\n\s*\n/).map(function (p) { return p.trim(); }).filter(Boolean);
+
+  function isHeading(block) {
+    var line = block.replace(/\s+/g, " ").trim();
+    if (!line || block.indexOf("\n") !== -1) return false;
+    if (/^#{1,3}\s+/.test(line) || /^\*\*[^*]+\*\*$/.test(line)) return true;
+    if (line.length < 8 || line.length > 78) return false;
+    if (/[.!?;,:]$/.test(line)) return false;
+    if (/^[-*•]\s+/.test(line) || /^\d+\.\s+/.test(line)) return false;
+    return /^[A-Z0-9]/.test(line);
   }
+
+  var parts = [];
+  blocks.forEach(function (block) {
+    if (isHeading(block)) return;
+    var text = block.replace(/^#{1,3}\s+/gm, "").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\s+/g, " ").trim();
+    if (!text || /^[-*•]\s+/.test(text) || /^\d+\.\s+/.test(text)) return;
+    parts.push(text);
+  });
+
+  var opening = parts[0] || "";
+  if (opening.length < 90 && parts[1]) opening = opening + " " + parts[1];
+  if (opening.length > 320) opening = opening.slice(0, 317).replace(/\s+\S*$/, "") + "…";
+
+  var label = String(it.excerpt || "").trim();
+  if (label && opening && opening.indexOf(label) !== 0) return label + " — " + opening;
+  return opening || label;
+}
 
   function addShareButton(parent, it, url) {
     var btn = document.createElement("button");

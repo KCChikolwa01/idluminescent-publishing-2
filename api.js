@@ -121,57 +121,61 @@
 
   /* Block: ## / ### headings, bullet lists (- or *), paragraphs. */
   function appendRichText(parent, content) {
-  var raw = String(content || "").replace(/\r\n/g, "\n").trim();
-  if (!raw) return;
-  var blocks = raw.split(/\n\s*\n/);
-  if (blocks.length === 1 && raw.indexOf("\n") !== -1) blocks = raw.split("\n");
-
-  function isBullet(line) { return /^[-*•]\s+/.test(line); }
-  function isNumbered(line) { return /^\d+\.\s+/.test(line); }
-  function headingText(line) {
-    var bold = line.match(/^\*\*([^*]+)\*\*$/);
-    if (bold) return bold[1].trim();
-    var h3 = line.match(/^###\s+(.+)$/);
-    if (h3) return h3[1].trim();
-    var h2 = line.match(/^##\s+(.+)$/);
-    if (h2) return h2[1].trim();
-    var h1 = line.match(/^#\s+(.+)$/);
-    if (h1) return h1[1].trim();
-    if (line.length < 8 || line.length > 78) return "";
-    if (/[.!?;,:]$/.test(line)) return "";
-    if (isBullet(line) || isNumbered(line)) return "";
-    if (!/^[A-Z0-9]/.test(line)) return "";
-    return line;
-  }
-
-  blocks.forEach(function (block) {
-    var lines = String(block || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
-    if (!lines.length) return;
-    if (lines.every(isBullet) || lines.every(isNumbered)) {
-      var numbered = lines.every(isNumbered);
-      var list = document.createElement(numbered ? "ol" : "ul");
+    var raw = String(content || "").replace(/\r\n/g, "\n").trim();
+    if (!raw) return;
+    var lines = raw.split("\n");
+    var i = 0;
+    function isBullet(line) { return /^[-*•]\s+/.test(line); }
+    function isNumbered(line) { return /^\d+[.)]\s+/.test(line); }
+    function flushList(kind, items) {
+      if (!items.length) return;
+      var list = document.createElement(kind === "ol" ? "ol" : "ul");
       list.className = "api-list-items";
-      lines.forEach(function (line) {
+      items.forEach(function (text) {
         var li = document.createElement("li");
-        linkify(li, numbered ? line.replace(/^\d+\.\s+/, "") : line.replace(/^[-*•]\s+/, ""));
+        linkify(li, text);
         list.appendChild(li);
       });
       parent.appendChild(list);
-      return;
     }
-    if (lines.length === 1) {
-      var head = headingText(lines[0]);
-      if (head) {
-        var level = /^##(?!#)/.test(lines[0]) ? "h2" : "h3";
-        parent.appendChild(el(level, "api-subhead", head.replace(/:$/, "")));
-        return;
+    while (i < lines.length) {
+      var line = String(lines[i] || "").trim();
+      i += 1;
+      if (!line) continue;
+      var h3 = line.match(/^###\s+(.+)$/);
+      var h2 = line.match(/^##\s+(.+)$/);
+      var h1 = line.match(/^#\s+(.+)$/);
+      if (h3) { parent.appendChild(el("h3", "api-subhead", h3[1].trim())); continue; }
+      if (h2) { parent.appendChild(el("h2", "api-subhead", h2[1].trim())); continue; }
+      if (h1) { parent.appendChild(el("h2", "api-subhead", h1[1].trim())); continue; }
+      if (isBullet(line) || isNumbered(line)) {
+        var kind = isNumbered(line) ? "ol" : "ul";
+        var items = [];
+        var first = line;
+        i -= 1;
+        while (i < lines.length) {
+          var cur = String(lines[i] || "").trim();
+          if (!cur) { i += 1; break; }
+          if (kind === "ul" && isBullet(cur)) {
+            items.push(cur.replace(/^[-*•]\s+/, ""));
+            i += 1;
+            continue;
+          }
+          if (kind === "ol" && isNumbered(cur)) {
+            items.push(cur.replace(/^\d+[.)]\s+/, ""));
+            i += 1;
+            continue;
+          }
+          break;
+        }
+        flushList(kind, items);
+        continue;
       }
+      var p = el("p", "api-text");
+      linkify(p, line);
+      parent.appendChild(p);
     }
-    var p = el("p", "api-text");
-    linkify(p, lines.join("\n"));
-    parent.appendChild(p);
-  });
-}
+  }
 
   function dedupe(items, kind) {
     var seenSlug = {}, seenTitle = {}, seenId = {};
@@ -396,33 +400,14 @@
   }
 
   function shortExcerpt(it) {
-  var raw = String(it.content || "").replace(/\r\n/g, "\n").trim();
-  var blocks = raw.split(/\n\s*\n/).map(function (p) { return p.trim(); }).filter(Boolean);
-
-  function isHeading(block) {
-    var line = block.replace(/\s+/g, " ").trim();
-    if (!line || line.indexOf("  ") !== -1 && block.indexOf("\n") !== -1) return false;
-    if (block.indexOf("\n") !== -1) return false;
-    if (/^#{1,3}\s+/.test(line) || /^\*\*[^*]+\*\*$/.test(line)) return true;
-    if (line.length < 8 || line.length > 78) return false;
-    if (/[.!?;,:]$/.test(line)) return false;
-    if (/^[-*•]\s+/.test(line) || /^\d+\.\s+/.test(line)) return false;
-    return /^[A-Z0-9]/.test(line);
+    /* List cards: top snippet only — never the full body. Listen stays available. */
+    var ex = String(it.excerpt || "").trim();
+    if (!ex && it.content) {
+      ex = String(it.content).trim().replace(/\s+/g, " ");
+    }
+    if (ex.length > 180) ex = ex.slice(0, 177).replace(/\s+\S*$/, "") + "…";
+    return ex;
   }
-
-  var parts = [];
-  blocks.forEach(function (block) {
-    if (isHeading(block)) return;
-    var text = block.replace(/^#{1,3}\s+/gm, "").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\s+/g, " ").trim();
-    if (!text || /^[-*•]\s+/.test(text) || /^\d+\.\s+/.test(text)) return;
-    parts.push(text);
-  });
-
-  var text = parts[0] || String(it.excerpt || "").trim();
-  if (text.length < 90 && parts[1]) text = text + " " + parts[1];
-  if (text.length > 320) text = text.slice(0, 317).replace(/\s+\S*$/, "") + "…";
-  return text;
-}
 
   function addShareButton(parent, it, url) {
     var btn = document.createElement("button");
@@ -470,125 +455,136 @@
   }
 
   function buildSpeakText(it) {
-  var title = String(it.title || "").trim();
-  var body = String(it.content || "").trim()
-    .replace(/^#{1,3}\s+/gm, "")
-    .replace(/\*\*([^*]+)\*\*/g, "$1")
-    .replace(/^[-*•]\s+/gm, "");
-  var text = body || String(it.excerpt || "").trim();
-  if (title && text.indexOf(title) !== 0) text = title + ". " + text;
-  return text.replace(/\s+/g, " ").trim();
-}
+    var parts = [];
+    var title = String(it.title || "").trim();
+    var body = String(it.content || "").trim()
+      .replace(/^#{1,3}\s+/gm, "")
+      .replace(/\*\*([^*]+)\*\*/g, "$1")
+      .replace(/^[-*]\s+/gm, "");
+    var excerpt = String(it.excerpt || "").trim();
+    if (title) parts.push(title);
+    if (body) parts.push(body);
+    else if (excerpt) parts.push(excerpt);
+    return parts.join(". ").replace(/\s+/g, " ").trim();
+  }
 
-function pickVoice() {
-  var voices = [];
-  try { voices = window.speechSynthesis.getVoices() || []; } catch (e) { return null; }
-  var prefer = ["Google UK English Male", "Daniel", "Google UK English Female", "Serena", "Arthur", "Martha"];var prefer = [
-  "Daniel (Enhanced)", "Serena (Enhanced)", "Daniel", "Serena",
-  "Microsoft Ryan Online", "Microsoft Sonia Online",
-  "Google UK English Male", "Google UK English Female",
-  "Arthur", "Martha"
-];
-  var i, v, name;
-  for (i = 0; i < prefer.length; i++) {
+  function pickVoice() {
+    var voices = [];
+    try { voices = window.speechSynthesis.getVoices() || []; } catch (e) { return null; }
+    var prefer = [
+      "Daniel (Enhanced)", "Serena (Enhanced)", "Daniel", "Serena",
+      "Microsoft Ryan Online", "Microsoft Sonia Online",
+      "Google UK English Male", "Google UK English Female",
+      "Arthur", "Martha"
+    ];
+    var i, v, name;
+    for (i = 0; i < prefer.length; i++) {
+      for (v = 0; v < voices.length; v++) {
+        name = voices[v].name || "";
+        if (name.indexOf(prefer[i]) !== -1) return voices[v];
+      }
+    }
     for (v = 0; v < voices.length; v++) {
-      name = voices[v].name || "";
-      if (name.indexOf(prefer[i]) !== -1) return voices[v];
+      if (String(voices[v].lang || "").indexOf("en-GB") === 0) return voices[v];
     }
+    for (v = 0; v < voices.length; v++) {
+      if (String(voices[v].lang || "").indexOf("en") === 0) return voices[v];
+    }
+    return null;
   }
-  for (v = 0; v < voices.length; v++) {
-    if (String(voices[v].lang || "").indexOf("en") === 0) return voices[v];
-  }
-  return null;
-}
 
-function addListenButton(parent, it) {
-  var row = el("div", "api-listen-row");
-  var btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "api-listen";
-  btn.textContent = "Listen";
-  btn.setAttribute("aria-label", "Listen to this piece");
-  var speaking = false;
-  var keeper = null;
-
-  function canSpeak() {
-    return !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance !== "undefined");
-  }
-  function setIdle() {
-    speaking = false;
-    if (keeper) { clearInterval(keeper); keeper = null; }
+  function addListenButton(parent, it) {
+    if (!parent) return;
+    var row = el("div", "api-listen-row");
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "api-listen";
     btn.textContent = "Listen";
-    btn.classList.remove("is-on");
-  }
-  function setOn() {
-    speaking = true;
-    btn.textContent = "Stop";
-    btn.classList.add("is-on");
-  }
+    btn.setAttribute("aria-label", "Listen to this piece");
+    var speaking = false;
+    var keeper = null;
 
-  btn.addEventListener("click", function (e) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!canSpeak()) {
-      window.alert("Listening is not available in this browser. Try Chrome or Safari.");
-      return;
+    function canSpeak() {
+      return !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance !== "undefined");
     }
-    if (speaking) {
+    function setIdle() {
+      speaking = false;
+      if (keeper) { clearInterval(keeper); keeper = null; }
+      btn.textContent = "Listen";
+      btn.classList.remove("is-on");
+    }
+    function setOn() {
+      speaking = true;
+      btn.textContent = "Stop";
+      btn.classList.add("is-on");
+    }
+
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!canSpeak()) {
+        window.alert("Listening is not available in this browser. Try Chrome, Edge, or Safari.");
+        return;
+      }
+      if (speaking) {
+        stopSpeaking();
+        setIdle();
+        return;
+      }
+      var text = buildSpeakText(it);
+      if (!text) {
+        window.alert("Nothing to read on this page yet.");
+        return;
+      }
       stopSpeaking();
-      setIdle();
-      return;
-    }
-    var text = buildSpeakText(it);
-    if (!text) {
-      window.alert("Nothing to read on this page yet.");
-      return;
-    }
-    stopSpeaking();
-    var synth = window.speechSynthesis;
-    var chunks = [];
-    var rest = text;
-    while (rest.length > 220) {
-      var cut = rest.lastIndexOf(". ", 220);
-      if (cut < 40) cut = rest.lastIndexOf(" ", 220);
-      if (cut < 40) cut = 220;
-      chunks.push(rest.slice(0, cut + 1).trim());
-      rest = rest.slice(cut + 1).trim();
-    }
-    if (rest) chunks.push(rest);
-    var n = 0;
-    function next() {
-      if (!speaking || n >= chunks.length) { setIdle(); return; }
-      var utter = new SpeechSynthesisUtterance(chunks[n++]);
-      var voice = pickVoice();
-      if (voice) { utter.voice = voice; utter.lang = voice.lang || "en-GB"; }
-      else utter.lang = "en-GB";
-      utter.rate = 0.92;
-      utter.pitch = 0.96;
-      utter.onend = next;
-      utter.onerror = setIdle;
-      synth.speak(utter);
-    }
-    setOn();
-    next();
-    keeper = setInterval(function () {
-      try { if (synth.speaking) synth.resume(); } catch (err) {}
-    }, 8000);
-  });
+      var synth = window.speechSynthesis;
+      var chunks = [];
+      var rest = text;
+      while (rest.length > 220) {
+        var cut = rest.lastIndexOf(". ", 220);
+        if (cut < 40) cut = rest.lastIndexOf(" ", 220);
+        if (cut < 40) cut = 220;
+        chunks.push(rest.slice(0, cut + 1).trim());
+        rest = rest.slice(cut + 1).trim();
+      }
+      if (rest) chunks.push(rest);
+      var n = 0;
+      function next() {
+        if (!speaking || n >= chunks.length) { setIdle(); return; }
+        var utter = new SpeechSynthesisUtterance(chunks[n++]);
+        var voice = pickVoice();
+        if (voice) { utter.voice = voice; utter.lang = voice.lang || "en-GB"; }
+        else utter.lang = "en-GB";
+        utter.rate = 0.92;
+        utter.pitch = 0.96;
+        utter.onend = next;
+        utter.onerror = setIdle;
+        try { synth.speak(utter); } catch (err) { setIdle(); }
+      }
+      setOn();
+      next();
+      keeper = setInterval(function () {
+        try { if (synth.speaking) synth.resume(); } catch (err) {}
+      }, 8000);
+    });
 
-  row.appendChild(btn);
-  parent.appendChild(row);
-}
+    if (!window.__idlListenUnloadBound) {
+      window.__idlListenUnloadBound = true;
+      window.addEventListener("beforeunload", stopSpeaking);
+      window.addEventListener("pagehide", stopSpeaking);
+    }
 
-if (window.speechSynthesis) {
-  window.speechSynthesis.getVoices();
-  window.speechSynthesis.onvoiceschanged = function () {
-    window.speechSynthesis.getVoices();
-  };
-                                    }
-    window.addEventListener("beforeunload", stopSpeaking);
     row.appendChild(btn);
     parent.appendChild(row);
+  }
+
+  if (window.speechSynthesis) {
+    try {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = function () {
+        try { window.speechSynthesis.getVoices(); } catch (e) {}
+      };
+    } catch (e) {}
   }
 
   /* ---------- notes: list = preview only; full text on /notes/read/ ---------- */

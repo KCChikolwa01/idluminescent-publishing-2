@@ -34,6 +34,19 @@
     }
   };
 
+  function setCanonical(url) {
+    if (!url) return;
+    try {
+      var link = document.querySelector('link[rel="canonical"]');
+      if (!link) {
+        link = document.createElement("link");
+        link.rel = "canonical";
+        document.head.appendChild(link);
+      }
+      link.setAttribute("href", url);
+    } catch (e) { /* ignore */ }
+  }
+
   function norm(s) {
     return String(s || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
   }
@@ -739,6 +752,7 @@
       appendPlaced(box, it.content || "", placementList(it));
       appendPromo(box, it.book_promo);
       try {
+        setCanonical(noteShareUrl(it));
         document.title = String(it.title || "Note") + " — ID Luminescent Publishing";
         var ogTitle = document.querySelector('meta[property="og:title"]');
         if (ogTitle) ogTitle.setAttribute("content", String(it.title || "Note"));
@@ -874,6 +888,7 @@
       appendPromo(box, it.book_promo);
       appendArticleSignup(box);
       try {
+        setCanonical(articleShareUrl(it));
         document.title = String(it.title || "Article") + " — ID Luminescent Publishing";
       } catch (e) { /* ignore */ }
     }).catch(function (err) {

@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://idluminescent.co.za/sitemap.xml

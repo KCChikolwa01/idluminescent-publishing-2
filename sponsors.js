@@ -15,9 +15,12 @@
   }
 
   function makeSponsor(item, className) {
-    var node = document.createElement(item.website_url ? "a" : "div");
+    var page = item && item.id != null ? "/sponsorship/partner/?id=" + encodeURIComponent(String(item.id)) : "";
+    var node = document.createElement(page || item.website_url ? "a" : "div");
     node.className = className || "sponsor-placement-card";
-    if (item.website_url) {
+    if (page) {
+      node.href = page;
+    } else if (item.website_url) {
       node.href = item.website_url;
       node.target = "_blank";
       node.rel = "noopener noreferrer sponsored";
@@ -49,19 +52,20 @@
       + ".sponsor-placement-card img{display:block;max-width:130px;max-height:42px;width:auto;object-fit:contain}"
       + ".sponsor-placement-name{font-size:13px}"
       + ".sponsor-principal{display:flex;align-items:center;gap:8px;margin-left:auto;padding:5px 10px;border-left:1px solid var(--line,#c4b39a);font:700 11px/1.3 Inter,Arial,sans-serif;text-decoration:none;color:inherit}"
+      + "header.bar>.sponsor-principal{margin:0;border-left:0;border-top:1px solid var(--line,#d9ccb4);justify-content:center;padding:8px 16px}"
       + ".sponsor-principal img{display:block;max-width:110px;max-height:36px;width:auto;object-fit:contain}"
       + ".sponsor-strip{padding:18px 21px;text-align:center;border-bottom:1px solid var(--line,#c4b39a);background:var(--wash,#f6f1e6)}"
       + ".sponsor-strip .sponsor-placement-card{margin:0 10px}"
       + ".sponsor-footer{display:flex;flex-direction:column;gap:14px;padding-top:16px}"
       + ".sponsor-footer-group{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}"
       + ".sponsor-footer-group .sponsor-placement-title{width:100%;margin-bottom:0}"
-      + "@media(max-width:700px){"
-      + ".bar .wrap{flex-wrap:wrap;justify-content:space-between}"
-      + ".bar .wrap>.brand{order:1}"
-      + ".bar .wrap>.menu-btn{order:2}"
-      + ".bar .wrap>.nav{order:3}"
-      + ".bar .wrap>.sponsor-principal{order:4;flex:0 0 100%;min-width:0;justify-content:center;margin:0;padding:8px 0 0;border-left:0;border-top:1px solid var(--line,#d9ccb4)}"
-      + ".sponsor-principal img{max-width:90px;max-height:28px}"
+      + "@media(max-width:860px){"
+      + "header.bar .wrap{flex-wrap:wrap;align-items:center}"
+      + "header.bar .wrap>.brand{order:1;flex:1 1 auto;max-width:calc(100% - 96px);min-width:0;position:relative;z-index:2}"
+      + "header.bar .wrap>.brand span{overflow:hidden}"
+      + "header.bar .wrap>.menu-btn{order:2;flex:0 0 auto;position:relative;z-index:2}"
+      + "header.bar .wrap>.nav{order:3}"
+      + "header.bar>.sponsor-principal img{width:auto;height:26px;max-width:42vw;max-height:26px}"
       + ".sponsor-footer-group{justify-content:center}"
       + ".sponsor-strip{padding:14px 12px}"
       + "}";
@@ -71,14 +75,25 @@
   function addPrincipalToHeader(sponsors) {
     var principal = sponsors.filter(function (item) { return belongsTo(item, "principal"); })[0];
     var headerWrap = document.querySelector("header .wrap");
-    if (!principal || !headerWrap || headerWrap.querySelector(".sponsor-principal")) return;
+    if (!principal || !headerWrap || document.querySelector(".sponsor-principal")) return;
     var placement = makeSponsor(principal, "sponsor-principal");
     var label = document.createElement("span");
     label.textContent = "Principal sponsor";
     placement.appendChild(label);
-    var brand = headerWrap.querySelector(".brand");
-    if (brand && brand.nextSibling) headerWrap.insertBefore(placement, brand.nextSibling);
-    else headerWrap.appendChild(placement);
+    var header = headerWrap.closest("header") || headerWrap;
+    function park() {
+      var narrow = window.matchMedia("(max-width: 860px)").matches;
+      if (narrow) {
+        var menu = header.querySelector("#mnav");
+        if (placement.parentNode !== header) header.insertBefore(placement, menu);
+      } else if (placement.parentNode !== headerWrap) {
+        var brand = headerWrap.querySelector(".brand");
+        if (brand && brand.nextSibling) headerWrap.insertBefore(placement, brand.nextSibling);
+        else headerWrap.appendChild(placement);
+      }
+    }
+    park();
+    window.addEventListener("resize", park);
   }
 
   function addFooterSponsors(sponsors) {
@@ -138,7 +153,5 @@
         addTierStrip(document.querySelector(".pagehead"), sponsors, "principal", "Principal sponsor");
       }
     })
-    .catch(function () {
-      // Sponsor placements are optional; leave the page intact if the feed is unavailable.
-    });
+    .catch(function () {});
 })();

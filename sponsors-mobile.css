@@ -1,0 +1,28 @@
+/* Keep the principal sponsor placement below the brand and menu on small screens. */
+@media (max-width: 700px) {
+  header.bar .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  header.bar .wrap > .brand { order: 1; }
+  header.bar .wrap > .menu-btn { order: 2; }
+  header.bar .wrap > .nav { order: 3; }
+
+  header.bar .wrap > .sponsor-principal {
+    order: 4;
+    flex: 0 0 100%;
+    min-width: 0;
+    justify-content: center;
+    margin: 0;
+    padding: 8px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line, #d9ccb4);
+  }
+
+  header.bar .wrap > .sponsor-principal img {
+    max-width: 90px;
+    max-height: 28px;
+  }
+}

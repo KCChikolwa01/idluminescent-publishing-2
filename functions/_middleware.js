@@ -1,7 +1,4 @@
-/* Puts the real title, description and picture into the link preview
-   for a shared note, article or newsletter letter.
-   WhatsApp will not show a picture larger than about 300 KB, so the
-   preview uses a compressed JPEG. The page itself still shows the original. */
+/* Share previews for notes, articles and letters, and the Lumine chat on every page. */
 var API = "https://api.idluminescent.co.za/api/public/";
 
 var ROUTES = [
@@ -33,7 +30,6 @@ function firstImage(item) {
   return "https://idluminescent.co.za/og.jpg";
 }
 
-/* A JPEG preview small enough for WhatsApp. */
 function previewImage(url) {
   var picture = absoluteImage(url);
   if (picture.indexOf("https://idluminescent.co.za/og.jpg") === 0) return picture;
@@ -47,46 +43,36 @@ function setMeta(html, attr, key, value) {
   return html.replace("</head>", "\n" + tag + "\n</head>");
 }
 
-export async function onRequest(context) {
-  var url = new URL(context.request.url);
+async function shareMeta(html, url) {
   var route = null;
   for (var i = 0; i < ROUTES.length; i++) {
     if (ROUTES[i].test.test(url.pathname)) route = ROUTES[i];
   }
-  if (!route) return context.next();
-
+  if (!route) return html;
   var slug = url.searchParams.get("slug") || "";
   var id = url.searchParams.get("id") || "";
-  if (!slug && !id) return context.next();
-
-  var response = await context.next();
-  var type = response.headers.get("content-type") || "";
-  if (type.indexOf("text/html") === -1) return response;
-
+  if (!slug && !id) return html;
   var item = null;
   try {
     var api = await fetch(API + route.kind, { cf: { cacheTtl: 120 } });
-    if (api.ok) {
-      var data = await api.json();
-      var items = data && data.items ? data.items : [];
-      for (var n = 0; n < items.length; n++) {
-        var row = items[n];
-        if ((slug && String(row.slug || "") === slug) || (id && String(row.id) === String(id))) {
-          item = row;
-          break;
-        }
+    if (!api.ok) return html;
+    var data = await api.json();
+    var items = data && data.items ? data.items : [];
+    for (var n = 0; n < items.length; n++) {
+      var row = items[n];
+      if ((slug && String(row.slug || "") === slug) || (id && String(row.id) === String(id))) {
+        item = row;
+        break;
       }
     }
   } catch (error) {
-    return response;
+    return html;
   }
-  if (!item) return response;
-
+  if (!item) return html;
   var title = String(item.title || "ID Luminescent Publishing") + " — ID Luminescent Publishing";
   var description = String(item.excerpt || item.title || "").trim();
   var image = previewImage(firstImage(item));
   var pageUrl = url.origin + url.pathname + url.search;
-  var html = await response.text();
   html = html.replace(/<title>[^<]*<\/title>/i, "<title>" + escapeHtml(title) + "</title>");
   html = setMeta(html, "name", "description", description);
   html = setMeta(html, "property", "og:title", title);
@@ -99,7 +85,21 @@ export async function onRequest(context) {
   html = setMeta(html, "property", "og:url", pageUrl);
   html = setMeta(html, "name", "twitter:card", "summary_large_image");
   html = setMeta(html, "name", "twitter:image", image);
+  return html;
+}
 
+function addLumine(html) {
+  if (html.indexOf("/lumine.js") !== -1 || html.indexOf("</body>") === -1) return html;
+  return html.replace("</body>", "<script src=\"/lumine.js\" defer></script></body>");
+}
+
+export async function onRequest(context) {
+  var response = await context.next();
+  var type = response.headers.get("content-type") || "";
+  if (type.indexOf("text/html") === -1) return response;
+  var html = await response.text();
+  html = await shareMeta(html, new URL(context.request.url));
+  html = addLumine(html);
   var headers = new Headers(response.headers);
   headers.delete("content-length");
   return new Response(html, { status: response.status, headers: headers });

@@ -28,7 +28,9 @@
 
   var style = document.createElement("style");
   style.textContent = ""
-    + "#lumine-launch{position:fixed;right:18px;bottom:18px;z-index:80;width:58px;height:58px;border:0;border-radius:50%;background:#5b3f2a;color:#f6f1e6;font:800 15px Inter,Arial,sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:0 10px 28px rgba(43,38,34,.28)}"
+    + "#lumine-launch{position:fixed;right:18px;bottom:18px;z-index:80;display:flex;align-items:center;gap:9px;height:58px;padding:7px 18px 7px 8px;border:1px solid #c2a366;border-radius:999px;background:#3a332c;color:#f6f1e6;font:800 15px Inter,Arial,sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:0 10px 28px rgba(43,38,34,.28);transition:transform .18s ease,box-shadow .18s ease}"
+    + "#lumine-launch:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(43,38,34,.34)}"
+    + "#lumine-launch img{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#efe8da}"
     + "#lumine-launch:focus-visible{outline:3px solid #c2a366;outline-offset:3px}"
     + "#lumine-panel{position:fixed;right:18px;bottom:86px;z-index:80;width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 110px));display:none;flex-direction:column;background:#f6f1e6;color:#2b2622;border:1px solid #d9ccb4;border-radius:18px;overflow:hidden;box-shadow:0 18px 50px rgba(43,38,34,.28)}"
     + "#lumine-panel.is-open{display:flex}"
@@ -55,8 +57,17 @@
   launch.type = "button";
   launch.setAttribute("aria-expanded", "false");
   launch.setAttribute("aria-controls", "lumine-panel");
-  launch.textContent = "AI";
-  launch.setAttribute("aria-label", "Open Lumine AI");
+  launch.setAttribute("aria-label", "Ask Lumine AI");
+
+  var launchLogo = document.createElement("img");
+  launchLogo.src = "/brand/mark.jpg";
+  launchLogo.alt = "";
+
+  var launchText = document.createElement("span");
+  launchText.textContent = "Ask";
+
+  launch.appendChild(launchLogo);
+  launch.appendChild(launchText);
 
   var panel = document.createElement("section");
   panel.id = "lumine-panel";
@@ -124,7 +135,7 @@
   function setOpen(open) {
     panel.classList.toggle("is-open", open);
     launch.setAttribute("aria-expanded", open ? "true" : "false");
-    launch.setAttribute("aria-label", open ? "Lumine AI is open" : "Open Lumine AI");
+    launch.setAttribute("aria-label", open ? "Lumine AI is open" : "Ask Lumine AI");
     if (open) input.focus();
   }
 

@@ -4,7 +4,7 @@
   if (window.__lumine) return;
   window.__lumine = true;
 
-  var WELCOME = "Welcome. I am Lumine AI, the digital companion of ID Luminescent Publishing. I can help you discover books, explore ideas, discuss human relationships and uncover perspectives worth exploring. What would you like to explore today?";
+  var WELCOME = "Hello, I'm Lumine, the digital assistant of ID Luminescent Publishing. I'm here to help you explore our publications, discover ideas and engage with the perspectives we share. What would you like to explore with us today?";
   var STORE = "lumine-chat-v1";
 
   function loadHistory() {
@@ -57,7 +57,7 @@
   launch.type = "button";
   launch.setAttribute("aria-expanded", "false");
   launch.setAttribute("aria-controls", "lumine-panel");
-  launch.setAttribute("aria-label", "Ask Lumine AI");
+  launch.setAttribute("aria-label", "Ask Lumine, digital assistant of ID Luminescent Publishing");
 
   var launchLogo = document.createElement("img");
   launchLogo.src = "/brand/mark.jpg";
@@ -83,7 +83,7 @@
   var name = document.createElement("strong");
   name.textContent = "Lumine AI";
   var role = document.createElement("span");
-  role.textContent = "Digital companion";
+  role.textContent = "Digital assistant · ID Luminescent Publishing";
   who.appendChild(name);
   who.appendChild(role);
   var close = document.createElement("button");
@@ -106,7 +106,7 @@
   input.id = "lumine-input";
   input.type = "text";
   input.maxLength = 800;
-  input.placeholder = "Ask about a book or an idea";
+  input.placeholder = "Ask about our books or ideas";
   input.setAttribute("aria-label", "Message Lumine AI");
   var send = document.createElement("button");
   send.id = "lumine-send";

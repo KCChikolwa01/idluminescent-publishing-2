@@ -1,4 +1,4 @@
-Here's the complete <!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -219,9 +219,8 @@ Here's the complete <!doctype html>
 (function () {
   "use strict";
 
-  // Leave empty when the page is served from the same domain as the Worker.
-  // Set to e.g. "https://raspy-boat-0098.kcnchikolwa.workers.dev" if the API lives elsewhere.
-  var API_BASE = "";
+  // The public publishing API lives on its own domain.
+  var API_BASE = "https://api.idluminescent.co.za";
 
   // Tier buttons pre-select the level of interest.
   document.querySelectorAll("[data-tier]").forEach(function (link) {
@@ -344,4 +343,3 @@ Here's the complete <!doctype html>
 <script src="/lumine.js" defer></script>
 </body>
 </html>
-```

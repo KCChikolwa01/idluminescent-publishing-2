@@ -2,3 +2,5 @@
 https://www.idluminescent.co.za/* https://idluminescent.co.za/:splat 301
 
 # Optional: force https is usually handled by Cloudflare SSL
+/advertising/  /sponsorship/  301
+/advertising   /sponsorship/  301

@@ -55,7 +55,16 @@
       + ".sponsor-footer{display:flex;flex-direction:column;gap:14px;padding-top:16px}"
       + ".sponsor-footer-group{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}"
       + ".sponsor-footer-group .sponsor-placement-title{width:100%;margin-bottom:0}"
-      + "@media(max-width:700px){.sponsor-principal{margin:10px 0 0;padding:8px 0 0;border-left:0;border-top:1px solid var(--line,#c4b39a)}.sponsor-footer-group{justify-content:center}.sponsor-strip{padding:14px 12px}}";
+      + "@media(max-width:700px){"
+      + ".bar .wrap{flex-wrap:wrap;justify-content:space-between}"
+      + ".bar .wrap>.brand{order:1}"
+      + ".bar .wrap>.menu-btn{order:2}"
+      + ".bar .wrap>.nav{order:3}"
+      + ".bar .wrap>.sponsor-principal{order:4;flex:0 0 100%;min-width:0;justify-content:center;margin:0;padding:8px 0 0;border-left:0;border-top:1px solid var(--line,#d9ccb4)}"
+      + ".sponsor-principal img{max-width:90px;max-height:28px}"
+      + ".sponsor-footer-group{justify-content:center}"
+      + ".sponsor-strip{padding:14px 12px}"
+      + "}";
     document.head.appendChild(style);
   }
 

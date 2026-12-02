@@ -127,7 +127,7 @@ async function socialMetadata(html, url) {
   if (item) {
     meta.title = String(item.title || meta.title) + " — ID Luminescent Publishing";
     meta.description = String(item.excerpt || item.description || item.title || meta.description).trim();
-    meta.image = firstImage(item); // Keep the published public media/R2 URL; do not proxy or replace it.
+    meta.image = firstImage(item);
     meta.url = url.origin + url.pathname + url.search;
     meta.type = "article";
     html = html.replace(/<title[^>]*>[\s\S]*?<\/title>/i, "<title>" + escapeHtml(meta.title) + "</title>");
@@ -146,6 +146,20 @@ async function socialMetadata(html, url) {
   return html;
 }
 
+function addBooksCatalogue(html, url) {
+  if (url.pathname !== "/books/" && url.pathname !== "/books") return html;
+  if (html.indexOf('id="apiBookCatalogue"') !== -1) return html;
+  var section = '<section class="shelf api-books-shelf" id="apiBookCatalogue"><div class="wrap">' +
+    '<div class="shelf-head"><div><p class="label">The library</p><h2>Books by KC Chikolwa</h2></div></div>' +
+    '<section id="featuredBook" hidden></section><div id="bookGrid" class="book-grid" aria-live="polite">' +
+    '<p class="api-status" role="status">Loading the library…</p></div></div></section>';
+  html = html.replace(/<section class="shelf dark"[^>]*>/i, section + '<!-- existing book shelves retained as an API-failure fallback -->\n<section class="shelf dark"');
+  if (html.indexOf('id="apiBookCatalogue"') === -1) return html;
+  html = html.replace(/<\/head>/i, '<link rel="stylesheet" href="/books/catalogue.css">\n</head>');
+  html = html.replace(/<\/body>/i, '<script src="/books/catalogue.js" defer></script>\n</body>');
+  return html;
+}
+
 function addSiteScripts(html) {
   if (html.indexOf("</body>") === -1) return html;
   var scripts = "";
@@ -159,7 +173,9 @@ export async function onRequest(context) {
   var type = response.headers.get("content-type") || "";
   if (type.indexOf("text/html") === -1) return response;
   var html = await response.text();
-  html = await socialMetadata(html, new URL(context.request.url));
+  var url = new URL(context.request.url);
+  html = await socialMetadata(html, url);
+  html = addBooksCatalogue(html, url);
   html = addSiteScripts(html);
   var headers = new Headers(response.headers);
   headers.delete("content-length");

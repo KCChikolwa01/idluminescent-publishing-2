@@ -1,0 +1,92 @@
+#apiBookCatalogue .featured-card {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  background: #f5f2ec;
+  color: #2b2622;
+  border: 1px solid #d9ccb4;
+  border-radius: 16px;
+  padding: 26px;
+  margin-bottom: 36px;
+}
+#apiBookCatalogue .featured-card > img {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  object-fit: cover;
+}
+#apiBookCatalogue .eyebrow {
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  font: 800 12px/1.4 Inter, system-ui, sans-serif;
+  color: #8a5a2b;
+  margin: 0 0 6px;
+}
+#apiBookCatalogue .featured-card h2 {
+  color: inherit;
+  margin: 0 0 8px;
+  line-height: 1.15;
+}
+#apiBookCatalogue .book-subtitle {
+  font-style: italic;
+  color: #6b6357;
+  margin: 4px 0 10px;
+}
+#apiBookCatalogue .book-description {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+#apiBookCatalogue .book-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 26px;
+}
+#apiBookCatalogue .book-card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #d9ccb4;
+  border-radius: 12px;
+  background: #fbf8f0;
+  color: #2b2622;
+}
+#apiBookCatalogue .book-card > img {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 7px;
+}
+#apiBookCatalogue .book-card h3 {
+  font-size: 22px;
+  line-height: 1.2;
+  margin: 14px 0 6px;
+}
+#apiBookCatalogue .book-card .book-description {
+  font-size: 16px;
+  line-height: 1.5;
+}
+#apiBookCatalogue .book-buy-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+#apiBookCatalogue .book-buy-link {
+  display: inline-block;
+  padding: 7px 11px;
+  border: 1px solid #5b3f2a;
+  border-radius: 999px;
+  color: #2b2622;
+  font: 700 13px/1.3 Inter, system-ui, sans-serif;
+  text-decoration: none;
+}
+#apiBookCatalogue .book-buy-link:hover {
+  background: #2b2622;
+  color: #f6f1e6;
+}
+body.api-books-loaded .shelf:not(#apiBookCatalogue) { display: none; }
+@media (max-width: 640px) {
+  #apiBookCatalogue .featured-card { grid-template-columns: 1fr; padding: 20px; }
+  #apiBookCatalogue .featured-card > img { max-width: 220px; }
+  #apiBookCatalogue .book-grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 14px; }
+}

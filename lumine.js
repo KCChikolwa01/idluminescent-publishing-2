@@ -127,6 +127,32 @@
     bubble.textContent = text;
     log.appendChild(bubble);
     log.scrollTop = log.scrollHeight;
+    return bubble;
+  }
+
+  function typeReply(text) {
+    var bubble = addBubble("assistant", "");
+    var words = text.match(/\S+(?:\s+|$)/g) || [];
+    var index = 0;
+
+    function step() {
+      if (index >= words.length) {
+        bubble.textContent = text;
+        history.push({ role: "assistant", content: text });
+        saveHistory(history);
+        busy = false;
+        send.disabled = false;
+        status.textContent = "";
+        return;
+      }
+
+      bubble.textContent += words[index];
+      log.scrollTop = log.scrollHeight;
+      index += 1;
+      window.setTimeout(step, 170);
+    }
+
+    step();
   }
 
   addBubble("assistant", WELCOME);
@@ -165,15 +191,13 @@
     }).then(function (data) {
       var reply = String(data && data.reply || "").trim();
       if (!reply) throw new Error("empty");
-      history.push({ role: "assistant", content: reply });
-      saveHistory(history);
-      addBubble("assistant", reply);
+      status.textContent = "";
+      typeReply(reply);
     }).catch(function () {
-      addBubble("assistant", "Lumine is not available just now. Please try again in a little while.");
-    }).then(function () {
       busy = false;
       send.disabled = false;
       status.textContent = "";
+      addBubble("assistant", "Lumine is not available just now. Please try again in a little while.");
     });
   });
 })();

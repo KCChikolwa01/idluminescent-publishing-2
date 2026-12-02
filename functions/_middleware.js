@@ -88,9 +88,12 @@ async function shareMeta(html, url) {
   return html;
 }
 
-function addLumine(html) {
-  if (html.indexOf("/lumine.js") !== -1 || html.indexOf("</body>") === -1) return html;
-  return html.replace("</body>", "<script src=\"/lumine.js\" defer></script></body>");
+function addSiteScripts(html) {
+  if (html.indexOf("</body>") === -1) return html;
+  var scripts = "";
+  if (html.indexOf("/lumine.js") === -1) scripts += "<script src=\"/lumine.js\" defer></script>";
+  if (html.indexOf("/sponsors.js") === -1) scripts += "<script src=\"/sponsors.js\" defer></script>";
+  return scripts ? html.replace("</body>", scripts + "</body>") : html;
 }
 
 export async function onRequest(context) {
@@ -99,7 +102,7 @@ export async function onRequest(context) {
   if (type.indexOf("text/html") === -1) return response;
   var html = await response.text();
   html = await shareMeta(html, new URL(context.request.url));
-  html = addLumine(html);
+  html = addSiteScripts(html);
   var headers = new Headers(response.headers);
   headers.delete("content-length");
   return new Response(html, { status: response.status, headers: headers });

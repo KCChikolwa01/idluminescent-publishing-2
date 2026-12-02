@@ -1,4 +1,5 @@
-/* Render active sponsor placements promised by the sponsorship tiers. */
+/* Render active sponsor placements promised by the sponsorship tiers.
+   Principal sponsor (World of Ideas) uses a subtle continuous glow animation. */
 (function () {
   "use strict";
   if (window.__idlSponsorsLoaded) return;
@@ -51,9 +52,36 @@
       + ".sponsor-placement-card{display:inline-flex;align-items:center;justify-content:center;gap:8px;color:inherit;text-decoration:none;font-weight:700}"
       + ".sponsor-placement-card img{display:block;max-width:130px;max-height:42px;width:auto;object-fit:contain}"
       + ".sponsor-placement-name{font-size:13px}"
-      + ".sponsor-principal{display:flex;align-items:center;gap:8px;margin-left:auto;padding:5px 10px;border-left:1px solid var(--line,#c4b39a);font:700 11px/1.3 Inter,Arial,sans-serif;text-decoration:none;color:inherit}"
-      + "header.bar>.sponsor-principal{margin:0;border-left:0;border-top:1px solid var(--line,#d9ccb4);justify-content:center;padding:8px 16px}"
-      + ".sponsor-principal img{display:block;max-width:110px;max-height:36px;width:auto;object-fit:contain}"
+      + ".sponsor-principal{display:flex;align-items:center;gap:10px;margin-left:auto;padding:6px 12px;border-left:1px solid var(--line,#c4b39a);font:700 11px/1.3 Inter,Arial,sans-serif;text-decoration:none;color:inherit;border-radius:10px;position:relative}"
+      + "header.bar>.sponsor-principal{margin:0;border-left:0;border-top:1px solid var(--line,#d9ccb4);justify-content:center;padding:10px 16px}"
+      + ".sponsor-principal img{display:block;max-width:110px;max-height:36px;width:auto;object-fit:contain;border-radius:4px}"
+      + ".sponsor-principal-copy{display:flex;flex-direction:column;gap:1px;min-width:0}"
+      + ".sponsor-principal-kicker{font:800 9px/1.2 Inter,Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--soft,#6b5e4e)}"
+      + ".sponsor-principal-name{font:800 12px/1.2 Inter,Arial,sans-serif;letter-spacing:.04em;color:#1a4f8c}"
+      + ".sponsor-principal-sub{font:600 10px/1.2 Inter,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#3a6ea5}"
+      /* Subtle continuous glow / soft flicker — principal only */
+      + ".sponsor-principal{"
+      + "animation:idl-sponsor-glow 4.8s ease-in-out infinite;"
+      + "will-change:filter,opacity,box-shadow;"
+      + "}"
+      + ".sponsor-principal img{"
+      + "animation:idl-sponsor-logo-pulse 3.6s ease-in-out infinite;"
+      + "will-change:filter,opacity;"
+      + "}"
+      + "@keyframes idl-sponsor-glow{"
+      + "0%,100%{opacity:0.92;box-shadow:0 0 0 0 rgba(58,110,165,0);filter:brightness(1)}"
+      + "35%{opacity:1;box-shadow:0 0 14px 2px rgba(58,110,165,0.28),0 0 28px 4px rgba(120,170,220,0.12);filter:brightness(1.06)}"
+      + "55%{opacity:0.97;box-shadow:0 0 8px 1px rgba(58,110,165,0.18);filter:brightness(1.02)}"
+      + "75%{opacity:1;box-shadow:0 0 16px 3px rgba(58,110,165,0.32),0 0 32px 6px rgba(140,190,235,0.14);filter:brightness(1.08)}"
+      + "}"
+      + "@keyframes idl-sponsor-logo-pulse{"
+      + "0%,100%{opacity:0.9;filter:brightness(1) drop-shadow(0 0 0 rgba(58,110,165,0))}"
+      + "40%{opacity:1;filter:brightness(1.1) drop-shadow(0 0 6px rgba(58,110,165,0.45))}"
+      + "70%{opacity:0.96;filter:brightness(1.04) drop-shadow(0 0 3px rgba(58,110,165,0.25))}"
+      + "}"
+      + "@media (prefers-reduced-motion: reduce){"
+      + ".sponsor-principal,.sponsor-principal img{animation:none !important;opacity:1 !important;filter:none !important;box-shadow:none !important}"
+      + "}"
       + ".sponsor-strip{padding:18px 21px;text-align:center;border-bottom:1px solid var(--line,#c4b39a);background:var(--wash,#f6f1e6)}"
       + ".sponsor-strip .sponsor-placement-card{margin:0 10px}"
       + ".sponsor-footer{display:flex;flex-direction:column;gap:14px;padding-top:16px}"
@@ -76,10 +104,44 @@
     var principal = sponsors.filter(function (item) { return belongsTo(item, "principal"); })[0];
     var headerWrap = document.querySelector("header .wrap");
     if (!principal || !headerWrap || document.querySelector(".sponsor-principal")) return;
-    var placement = makeSponsor(principal, "sponsor-principal");
-    var label = document.createElement("span");
-    label.textContent = "Principal sponsor";
-    placement.appendChild(label);
+
+    var page = principal.id != null ? "/sponsorship/partner/?id=" + encodeURIComponent(String(principal.id)) : "";
+    var placement = document.createElement(page || principal.website_url ? "a" : "div");
+    placement.className = "sponsor-principal";
+    placement.setAttribute("aria-label", "Principal sponsor: World of Ideas");
+    if (page) {
+      placement.href = page;
+    } else if (principal.website_url) {
+      placement.href = principal.website_url;
+      placement.target = "_blank";
+      placement.rel = "noopener noreferrer sponsored";
+    }
+
+    if (principal.logo_url) {
+      var image = document.createElement("img");
+      image.src = principal.logo_url;
+      image.alt = "World of Ideas";
+      image.loading = "lazy";
+      image.decoding = "async";
+      placement.appendChild(image);
+    }
+
+    var copy = document.createElement("span");
+    copy.className = "sponsor-principal-copy";
+    var kicker = document.createElement("span");
+    kicker.className = "sponsor-principal-kicker";
+    kicker.textContent = "Principal Sponsor";
+    var name = document.createElement("span");
+    name.className = "sponsor-principal-name";
+    name.textContent = "WI";
+    var sub = document.createElement("span");
+    sub.className = "sponsor-principal-sub";
+    sub.textContent = "World of Ideas";
+    copy.appendChild(kicker);
+    copy.appendChild(name);
+    copy.appendChild(sub);
+    placement.appendChild(copy);
+
     var header = headerWrap.closest("header") || headerWrap;
     function park() {
       var narrow = window.matchMedia("(max-width: 860px)").matches;

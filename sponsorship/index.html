@@ -245,9 +245,12 @@
         var grid = document.getElementById("sponsorGrid");
 
         items.forEach(function (item) {
-          var card = document.createElement(item.website_url ? "a" : "div");
+          var page = item.id != null ? "/sponsorship/partner/?id=" + encodeURIComponent(String(item.id)) : "";
+          var card = document.createElement(page || item.website_url ? "a" : "div");
           card.className = "sponsor-card";
-          if (item.website_url) {
+          if (page) {
+            card.href = page;
+          } else if (item.website_url) {
             card.href = item.website_url;
             card.target = "_blank";
             card.rel = "noopener noreferrer sponsored";

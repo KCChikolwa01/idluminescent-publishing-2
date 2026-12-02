@@ -264,7 +264,10 @@
       + ".api-promo p{margin:0 0 10px;color:#f6f1e6;font-size:16px;line-height:1.45}"
       + ".api-promo-kicker{font-family:Inter,Arial,sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:#e7c27a;margin:0 0 6px}"
       + ".api-promo a{display:inline-block;background:#f6f1e6;color:#2b2622;text-decoration:none;font-family:Inter,Arial,sans-serif;font-weight:800;font-size:14px;padding:8px 12px;border-radius:999px}"
-      + ".post .api-thumb{border-radius:13px;overflow:hidden;background:#efe8da;min-height:120px;display:block;text-decoration:none}"
+      + ".post.api-card-stack{display:block}"
+      + ".post.api-card-stack > div{display:block}"
+      + ".post .api-card-sub{margin:0.25rem 0 0.75rem;color:var(--soft,#6b5e4e);font-size:16px;line-height:1.45}"
+      + ".post .api-thumb{border-radius:13px;overflow:hidden;background:#efe8da;min-height:120px;display:block;text-decoration:none;margin:12px 0 14px}"
       + ".post .api-thumb img{width:100%;height:100%;object-fit:cover;aspect-ratio:1.618/1;display:block}"
       + ".api-share{appearance:none;font-family:var(--sans,Inter,Arial,sans-serif);font-size:13px;font-weight:800;color:var(--flame,#8a5a32);background:transparent;border:1px solid var(--line,#c4b39a);border-radius:999px;padding:7px 14px;margin-top:12px;cursor:pointer}"
       + ".api-share:hover{background:var(--wash,#f6f1e6)}"
@@ -651,32 +654,26 @@
     box.appendChild(head);
     items.forEach(function (it) {
       var href = noteHref(it);
-      var card = el("div", "post");
-      var left = el("div");
+      var card = el("div", "post api-card-stack");
+      var body = el("div");
+
+      /* 1. Title */
       if (href) {
         var titleLink = document.createElement("a");
         titleLink.href = href;
         titleLink.style.textDecoration = "none";
         titleLink.style.color = "inherit";
         titleLink.appendChild(el("h3", null, it.title));
-        left.appendChild(titleLink);
+        body.appendChild(titleLink);
       } else {
-        left.appendChild(el("h3", null, it.title));
+        body.appendChild(el("h3", null, it.title));
       }
-      var ex = shortExcerpt(it);
-      if (ex) left.appendChild(el("p", null, ex));
-      var meta = metaLine(it);
-      if (meta) left.appendChild(meta);
-      if (href) {
-        var open = document.createElement("a");
-        open.href = href;
-        open.className = "btn btn-line btn-sm";
-        open.textContent = "Read note";
-        left.appendChild(open);
-      }
-      addListenButton(left, it);
-      addShareButton(left, it, noteShareUrl(it));
-      card.appendChild(left);
+
+      /* 2. Subtitle */
+      var subtitle = String(it.subtitle || it.subheading || it.dek || "").trim();
+      if (subtitle) body.appendChild(el("p", "api-card-sub", subtitle));
+
+      /* 3. Picture */
       var pics = imageList(it);
       if (pics.length) {
         var thumbWrap = document.createElement(href ? "a" : "div");
@@ -687,11 +684,37 @@
         img.alt = "";
         img.loading = "lazy";
         thumbWrap.appendChild(img);
-        card.appendChild(thumbWrap);
+        body.appendChild(thumbWrap);
       }
+
+      /* 4. Excerpt */
+      var ex = shortExcerpt(it);
+      if (ex) body.appendChild(el("p", null, ex));
+
+      /* 5. Author and date */
+      var meta = metaLine(it);
+      if (meta) body.appendChild(meta);
+
+      /* 6. Read button */
+      if (href) {
+        var open = document.createElement("a");
+        open.href = href;
+        open.className = "btn btn-line btn-sm";
+        open.textContent = "Read note";
+        body.appendChild(open);
+      }
+
+      /* 7. Listen button */
+      addListenButton(body, it);
+
+      /* 8. Share button */
+      addShareButton(body, it, noteShareUrl(it));
+
+      card.appendChild(body);
       box.appendChild(card);
     });
   }
+
 
   function initNotes(box) {
     setStatus(box, "Loading more notes…", false);
@@ -796,32 +819,26 @@
     box.appendChild(head);
     items.forEach(function (it) {
       var href = articleHref(it);
-      var card = el("div", "post");
-      var left = el("div");
+      var card = el("div", "post api-card-stack");
+      var body = el("div");
+
+      /* 1. Title */
       if (href) {
         var titleLink = document.createElement("a");
         titleLink.href = href;
         titleLink.style.textDecoration = "none";
         titleLink.style.color = "inherit";
         titleLink.appendChild(el("h3", null, it.title));
-        left.appendChild(titleLink);
+        body.appendChild(titleLink);
       } else {
-        left.appendChild(el("h3", null, it.title));
+        body.appendChild(el("h3", null, it.title));
       }
-      var ex = shortExcerpt(it);
-      if (ex) left.appendChild(el("p", null, ex));
-      var meta = metaLine(it);
-      if (meta) left.appendChild(meta);
-      if (href) {
-        var open = document.createElement("a");
-        open.href = href;
-        open.className = "btn btn-line btn-sm";
-        open.textContent = "Read article";
-        left.appendChild(open);
-      }
-      addListenButton(left, it);
-      addShareButton(left, it, articleShareUrl(it));
-      card.appendChild(left);
+
+      /* 2. Subtitle */
+      var subtitle = String(it.subtitle || it.subheading || it.dek || "").trim();
+      if (subtitle) body.appendChild(el("p", "api-card-sub", subtitle));
+
+      /* 3. Picture */
       var pics = imageList(it);
       if (pics.length) {
         var thumbWrap = document.createElement(href ? "a" : "div");
@@ -832,11 +849,37 @@
         img.alt = "";
         img.loading = "lazy";
         thumbWrap.appendChild(img);
-        card.appendChild(thumbWrap);
+        body.appendChild(thumbWrap);
       }
+
+      /* 4. Excerpt */
+      var ex = shortExcerpt(it);
+      if (ex) body.appendChild(el("p", null, ex));
+
+      /* 5. Author and date */
+      var meta = metaLine(it);
+      if (meta) body.appendChild(meta);
+
+      /* 6. Read button */
+      if (href) {
+        var open = document.createElement("a");
+        open.href = href;
+        open.className = "btn btn-line btn-sm";
+        open.textContent = "Read article";
+        body.appendChild(open);
+      }
+
+      /* 7. Listen button */
+      addListenButton(body, it);
+
+      /* 8. Share button */
+      addShareButton(body, it, articleShareUrl(it));
+
+      card.appendChild(body);
       box.appendChild(card);
     });
   }
+
 
   function initArticles(box) {
     setStatus(box, "Loading more articles…", false);

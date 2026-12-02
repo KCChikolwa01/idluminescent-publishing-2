@@ -1,0 +1,168 @@
+/* Lumine AI chat. Talks only to /api/lumine on this site. */
+(function () {
+  "use strict";
+  if (window.__lumine) return;
+  window.__lumine = true;
+
+  var WELCOME = "Welcome. I am Lumine AI, the digital companion of ID Luminescent Publishing. I can help you discover books, explore ideas, discuss human relationships and uncover perspectives worth exploring. What would you like to explore today?";
+  var STORE = "lumine-chat-v1";
+
+  function loadHistory() {
+    try {
+      var saved = JSON.parse(sessionStorage.getItem(STORE) || "[]");
+      if (!Array.isArray(saved)) return [];
+      return saved.filter(function (row) {
+        return row && (row.role === "user" || row.role === "assistant") && typeof row.content === "string";
+      }).slice(-8);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveHistory(items) {
+    try { sessionStorage.setItem(STORE, JSON.stringify(items.slice(-8))); } catch (e) {}
+  }
+
+  var history = loadHistory();
+  var busy = false;
+
+  var style = document.createElement("style");
+  style.textContent = ""
+    + "#lumine-launch{position:fixed;right:18px;bottom:18px;z-index:80;width:58px;height:58px;border:0;border-radius:50%;background:#5b3f2a;color:#f6f1e6;font:800 15px Inter,Arial,sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:0 10px 28px rgba(43,38,34,.28)}"
+    + "#lumine-launch:focus-visible{outline:3px solid #c2a366;outline-offset:3px}"
+    + "#lumine-panel{position:fixed;right:18px;bottom:86px;z-index:80;width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 110px));display:none;flex-direction:column;background:#f6f1e6;color:#2b2622;border:1px solid #d9ccb4;border-radius:18px;overflow:hidden;box-shadow:0 18px 50px rgba(43,38,34,.28)}"
+    + "#lumine-panel.is-open{display:flex}"
+    + "#lumine-head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#3a332c;color:#f6f1e6}"
+    + "#lumine-head img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#efe8da}"
+    + "#lumine-head strong{display:block;font:800 15px Inter,Arial,sans-serif}"
+    + "#lumine-head span{display:block;font:500 12px Inter,Arial,sans-serif;color:#e7d7bc}"
+    + "#lumine-close{margin-left:auto;background:transparent;border:0;color:#f6f1e6;font-size:22px;line-height:1;cursor:pointer}"
+    + "#lumine-log{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}"
+    + ".lumine-msg{max-width:92%;padding:10px 12px;border-radius:14px;font:16px/1.45 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere}"
+    + ".lumine-msg.assistant{align-self:flex-start;background:#fff;border:1px solid #e4d8c4}"
+    + ".lumine-msg.user{align-self:flex-end;background:#5b3f2a;color:#f6f1e6}"
+    + "#lumine-status{min-height:18px;padding:0 14px 6px;font:600 12px Inter,Arial,sans-serif;color:#8a5a2b}"
+    + "#lumine-form{display:flex;gap:8px;padding:12px;border-top:1px solid #d9ccb4;background:#ede4d1}"
+    + "#lumine-input{flex:1;border:1px solid #d9ccb4;border-radius:999px;padding:11px 14px;font:16px Inter,Arial,sans-serif;background:#fff;color:#2b2622}"
+    + "#lumine-send{border:0;border-radius:999px;padding:0 16px;background:#8a5a2b;color:#f6f1e6;font:800 14px Inter,Arial,sans-serif;cursor:pointer}"
+    + "#lumine-send:disabled{opacity:.55;cursor:default}"
+    + "@media (max-width:600px){#lumine-panel{right:8px;left:8px;bottom:78px;width:auto;height:min(70vh,560px)}#lumine-launch{right:12px;bottom:12px}}"
+    + "@media (prefers-color-scheme:dark){#lumine-panel{background:#241f1b;color:#f6f1e6;border-color:#4a4036}#lumine-form{background:#2c261f;border-color:#4a4036}#lumine-input{background:#1b1714;color:#f6f1e6;border-color:#4a4036}.lumine-msg.assistant{background:#322b24;border-color:#4a4036;color:#f6f1e6}}";
+  document.head.appendChild(style);
+
+  var launch = document.createElement("button");
+  launch.id = "lumine-launch";
+  launch.type = "button";
+  launch.setAttribute("aria-expanded", "false");
+  launch.setAttribute("aria-controls", "lumine-panel");
+  launch.textContent = "AI";
+  launch.setAttribute("aria-label", "Open Lumine AI");
+
+  var panel = document.createElement("section");
+  panel.id = "lumine-panel";
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", "Lumine AI");
+
+  var head = document.createElement("div");
+  head.id = "lumine-head";
+  var img = document.createElement("img");
+  img.src = "/brand/mark.jpg";
+  img.alt = "";
+  var who = document.createElement("div");
+  var name = document.createElement("strong");
+  name.textContent = "Lumine AI";
+  var role = document.createElement("span");
+  role.textContent = "Digital companion";
+  who.appendChild(name);
+  who.appendChild(role);
+  var close = document.createElement("button");
+  close.id = "lumine-close";
+  close.type = "button";
+  close.setAttribute("aria-label", "Close Lumine AI");
+  close.textContent = "\u00d7";
+  head.appendChild(img);
+  head.appendChild(who);
+  head.appendChild(close);
+
+  var log = document.createElement("div");
+  log.id = "lumine-log";
+  var status = document.createElement("div");
+  status.id = "lumine-status";
+  status.setAttribute("role", "status");
+  var form = document.createElement("form");
+  form.id = "lumine-form";
+  var input = document.createElement("input");
+  input.id = "lumine-input";
+  input.type = "text";
+  input.maxLength = 800;
+  input.placeholder = "Ask about a book or an idea";
+  input.setAttribute("aria-label", "Message Lumine AI");
+  var send = document.createElement("button");
+  send.id = "lumine-send";
+  send.type = "submit";
+  send.textContent = "Send";
+  form.appendChild(input);
+  form.appendChild(send);
+  panel.appendChild(head);
+  panel.appendChild(log);
+  panel.appendChild(status);
+  panel.appendChild(form);
+  document.body.appendChild(panel);
+  document.body.appendChild(launch);
+
+  function addBubble(role, text) {
+    var bubble = document.createElement("div");
+    bubble.className = "lumine-msg " + role;
+    bubble.textContent = text;
+    log.appendChild(bubble);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  addBubble("assistant", WELCOME);
+  history.forEach(function (row) { addBubble(row.role, row.content); });
+
+  function setOpen(open) {
+    panel.classList.toggle("is-open", open);
+    launch.setAttribute("aria-expanded", open ? "true" : "false");
+    launch.setAttribute("aria-label", open ? "Lumine AI is open" : "Open Lumine AI");
+    if (open) input.focus();
+  }
+
+  launch.addEventListener("click", function () { setOpen(!panel.classList.contains("is-open")); });
+  close.addEventListener("click", function () { setOpen(false); });
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var text = input.value.trim();
+    if (!text || busy) return;
+    input.value = "";
+    addBubble("user", text);
+    history.push({ role: "user", content: text });
+    saveHistory(history);
+    busy = true;
+    send.disabled = true;
+    status.textContent = "Thinking\u2026";
+    fetch("/api/lumine", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ messages: history })
+    }).then(function (response) {
+      return response.json().then(function (data) {
+        if (!response.ok) throw new Error((data && data.error) || "unavailable");
+        return data;
+      });
+    }).then(function (data) {
+      var reply = String(data && data.reply || "").trim();
+      if (!reply) throw new Error("empty");
+      history.push({ role: "assistant", content: reply });
+      saveHistory(history);
+      addBubble("assistant", reply);
+    }).catch(function () {
+      addBubble("assistant", "Lumine is not available just now. Please try again in a little while.");
+    }).then(function () {
+      busy = false;
+      send.disabled = false;
+      status.textContent = "";
+    });
+  });
+})();

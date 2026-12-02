@@ -1,11 +1,8 @@
-/* Share previews for notes, articles and letters, and the Lumine chat on every page. */
+/* Server-render Open Graph and X Card metadata for every HTML page.
+   Individual articles/notes are resolved from the public publishing API before
+   the HTML response is returned, so social crawlers do not need JavaScript. */
 var API = "https://api.idluminescent.co.za/api/public/";
-
-var ROUTES = [
-  { test: /^\/notes\/read\/?$/, kind: "notes" },
-  { test: /^\/articles\/read\/?$/, kind: "articles" },
-  { test: /^\/newsletter\/?$/, kind: "reflections" }
-];
+var SITE = "https://idluminescent.co.za";
 
 function escapeHtml(value) {
   return String(value || "")
@@ -16,83 +13,135 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
-function absoluteImage(value) {
-  var picture = String(value || "").trim();
-  if (!picture) return "https://idluminescent.co.za/og.jpg";
-  if (picture.indexOf("//") === 0) return "https:" + picture;
-  if (picture.charAt(0) === "/") return "https://idluminescent.co.za" + picture;
-  return picture;
+function absoluteUrl(value, fallback) {
+  var raw = String(value || "").trim();
+  if (!raw) return fallback || "";
+  if (raw.indexOf("//") === 0) raw = "https:" + raw;
+  else if (raw.charAt(0) === "/") raw = SITE + raw;
+  else if (raw.charAt(0) === "?") raw = SITE + raw;
+  try {
+    var parsed = new URL(raw);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : (fallback || "");
+  } catch (error) {
+    return fallback || "";
+  }
 }
 
 function firstImage(item) {
-  if (item && Array.isArray(item.images) && item.images.length) return absoluteImage(item.images[0]);
-  if (item && item.image_url) return absoluteImage(item.image_url);
-  return "https://idluminescent.co.za/og.jpg";
-}
-
-function previewImage(url) {
-  var picture = absoluteImage(url);
-  if (picture.indexOf("https://idluminescent.co.za/og.jpg") === 0) return picture;
-  return "https://wsrv.nl/?url=" + encodeURIComponent(picture) + "&w=1200&h=630&fit=cover&output=jpg&q=60";
+  var choices = [];
+  if (item && Array.isArray(item.images)) choices = choices.concat(item.images);
+  if (item) choices.push(item.image_url, item.cover_image, item.image);
+  for (var i = 0; i < choices.length; i++) {
+    var image = absoluteUrl(choices[i]);
+    if (image) return image;
+  }
+  return SITE + "/og.jpg";
 }
 
 function setMeta(html, attr, key, value) {
-  var tag = "<meta " + attr + "=\"" + key + "\" content=\"" + escapeHtml(value) + "\">";
-  var re = new RegExp("<meta\\s+" + attr + "=\"" + key + "\"\\s+content=\"[^\"]*\">", "i");
+  var tag = "<meta " + attr + '=\"' + key + '\" content=\"' + escapeHtml(value) + '\">';
+  var re = new RegExp("<meta\\s+" + attr + '=\"' + key + '\"\\s+content=\"[^\"]*\\">', "i");
   if (re.test(html)) return html.replace(re, tag);
-  return html.replace("</head>", "\n" + tag + "\n</head>");
+  return html.replace(/<\/head>/i, "\n" + tag + "\n</head>");
 }
 
-async function shareMeta(html, url) {
-  var route = null;
-  for (var i = 0; i < ROUTES.length; i++) {
-    if (ROUTES[i].test.test(url.pathname)) route = ROUTES[i];
+function readMeta(html, attr, key) {
+  var re = new RegExp("<meta\\s+" + attr + '=\"' + key + '\"\\s+content=\"([^\"]*)\"[^>]*>', "i");
+  var match = html.match(re);
+  return match ? match[1] : "";
+}
+
+function decodeHtml(value) {
+  return String(value || "")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+}
+
+function pageDefaults(html, url) {
+  var titleMatch = html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);
+  var title = titleMatch ? decodeHtml(titleMatch[1].trim()) : "ID Luminescent Publishing";
+  var description = decodeHtml(readMeta(html, "name", "description") || readMeta(html, "property", "og:description"));
+  var image = absoluteUrl(decodeHtml(readMeta(html, "property", "og:image")), SITE + "/og.jpg");
+  var canonicalMatch = html.match(/<link\\s+[^>]*rel=\"canonical\"[^>]*href=\"([^\"]+)\"[^>]*>/i);
+  var canonical = absoluteUrl(canonicalMatch ? decodeHtml(canonicalMatch[1]) : "", url.origin + url.pathname + url.search);
+  var isArticle = /^\\/articles\\/(?:read\\/|[^/]+\\/?$)/i.test(url.pathname) && url.pathname !== "/articles/";
+  return {
+    title: title,
+    description: description || title,
+    image: image,
+    url: canonical,
+    type: isArticle ? "article" : "website"
+  };
+}
+
+function articleOrNoteRoute(url) {
+  var match;
+  if (/^\\/articles\\/read\\/?$/.test(url.pathname)) {
+    return { kind: "articles", slug: url.searchParams.get("slug") || "", id: url.searchParams.get("id") || "" };
   }
-  if (!route) return html;
-  var slug = url.searchParams.get("slug") || "";
-  var id = url.searchParams.get("id") || "";
-  if (!slug && !id) return html;
-  var item = null;
+  if (/^\\/notes\\/read\\/?$/.test(url.pathname)) {
+    return { kind: "notes", slug: url.searchParams.get("slug") || "", id: url.searchParams.get("id") || "" };
+  }
+  match = url.pathname.match(/^\\/articles\\/([^/]+)\\/?$/);
+  if (match && match[1] !== "read") return { kind: "articles", slug: decodeURIComponent(match[1]), id: "" };
+  match = url.pathname.match(/^\\/notes\\/([^/]+)\\/?$/);
+  if (match && match[1] !== "read") return { kind: "notes", slug: decodeURIComponent(match[1]), id: "" };
+  return null;
+}
+
+async function publishedItem(route) {
+  if (!route || (!route.slug && !route.id)) return null;
   try {
-    var api = await fetch(API + route.kind, { cf: { cacheTtl: 120 } });
-    if (!api.ok) return html;
-    var data = await api.json();
-    var items = data && data.items ? data.items : [];
-    for (var n = 0; n < items.length; n++) {
-      var row = items[n];
-      if ((slug && String(row.slug || "") === slug) || (id && String(row.id) === String(id))) {
-        item = row;
-        break;
-      }
+    var response = await fetch(API + route.kind, { cf: { cacheTtl: 120 } });
+    if (!response.ok) return null;
+    var data = await response.json();
+    var items = data && Array.isArray(data.items) ? data.items : (Array.isArray(data) ? data : []);
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      if (!item || (item.status && String(item.status).toLowerCase() !== "published")) continue;
+      if ((route.slug && String(item.slug || "") === route.slug) ||
+          (route.id && String(item.id) === String(route.id))) return item;
     }
   } catch (error) {
-    return html;
+    /* Keep the page's useful static metadata if the publishing API is unavailable. */
   }
-  if (!item) return html;
-  var title = String(item.title || "ID Luminescent Publishing") + " — ID Luminescent Publishing";
-  var description = String(item.excerpt || item.title || "").trim();
-  var image = previewImage(firstImage(item));
-  var pageUrl = url.origin + url.pathname + url.search;
-  html = html.replace(/<title>[^<]*<\/title>/i, "<title>" + escapeHtml(title) + "</title>");
-  html = setMeta(html, "name", "description", description);
-  html = setMeta(html, "property", "og:title", title);
-  html = setMeta(html, "property", "og:description", description);
-  html = setMeta(html, "property", "og:image", image);
-  html = setMeta(html, "property", "og:image:secure_url", image);
-  html = setMeta(html, "property", "og:image:type", "image/jpeg");
-  html = setMeta(html, "property", "og:image:width", "1200");
-  html = setMeta(html, "property", "og:image:height", "630");
-  html = setMeta(html, "property", "og:url", pageUrl);
+  return null;
+}
+
+async function socialMetadata(html, url) {
+  var meta = pageDefaults(html, url);
+  var route = articleOrNoteRoute(url);
+  var item = await publishedItem(route);
+  if (item) {
+    meta.title = String(item.title || meta.title) + " — ID Luminescent Publishing";
+    meta.description = String(item.excerpt || item.description || item.title || meta.description).trim();
+    meta.image = firstImage(item); // Preserve the actual public cover/media URL, including R2 URLs.
+    meta.url = url.origin + url.pathname + url.search;
+    meta.type = route.kind === "articles" ? "article" : "article";
+    html = html.replace(/<title[^>]*>[\\s\\S]*?<\\/title>/i, "<title>" + escapeHtml(meta.title) + "</title>");
+  }
+
+  html = setMeta(html, "name", "description", meta.description);
+  html = setMeta(html, "property", "og:title", meta.title);
+  html = setMeta(html, "property", "og:description", meta.description);
+  html = setMeta(html, "property", "og:image", meta.image);
+  html = setMeta(html, "property", "og:type", meta.type);
+  html = setMeta(html, "property", "og:url", meta.url);
   html = setMeta(html, "name", "twitter:card", "summary_large_image");
-  html = setMeta(html, "name", "twitter:image", image);
+  html = setMeta(html, "name", "twitter:title", meta.title);
+  html = setMeta(html, "name", "twitter:description", meta.description);
+  html = setMeta(html, "name", "twitter:image", meta.image);
   return html;
 }
 
 function addSiteScripts(html) {
   if (html.indexOf("</body>") === -1) return html;
   var scripts = "";
-  if (html.indexOf("/lumine.js") === -1) scripts += "<script src=\"/lumine.js\" defer></script>";
-  if (html.indexOf("/sponsors.js") === -1) scripts += "<script src=\"/sponsors.js\" defer></script>";
+  if (html.indexOf("/lumine.js") === -1) scripts += '<script src="/lumine.js" defer></script>';
+  if (html.indexOf("/sponsors.js") === -1) scripts += '<script src="/sponsors.js" defer></script>';
   return scripts ? html.replace("</body>", scripts + "</body>") : html;
 }
 
@@ -101,7 +150,7 @@ export async function onRequest(context) {
   var type = response.headers.get("content-type") || "";
   if (type.indexOf("text/html") === -1) return response;
   var html = await response.text();
-  html = await shareMeta(html, new URL(context.request.url));
+  html = await socialMetadata(html, new URL(context.request.url));
   html = addSiteScripts(html);
   var headers = new Headers(response.headers);
   headers.delete("content-length");

@@ -9,7 +9,7 @@ function escapeHtml(value) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
+    .replace(/\"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
 
@@ -18,7 +18,6 @@ function absoluteUrl(value, fallback) {
   if (!raw) return fallback || "";
   if (raw.indexOf("//") === 0) raw = "https:" + raw;
   else if (raw.charAt(0) === "/") raw = SITE + raw;
-  else if (raw.charAt(0) === "?") raw = SITE + raw;
   try {
     var parsed = new URL(raw);
     return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : (fallback || "");
@@ -32,7 +31,9 @@ function firstImage(item) {
   if (item && Array.isArray(item.images)) choices = choices.concat(item.images);
   if (item) choices.push(item.image_url, item.cover_image, item.image);
   for (var i = 0; i < choices.length; i++) {
-    var image = absoluteUrl(choices[i]);
+    var candidate = choices[i];
+    if (candidate && typeof candidate === "object") candidate = candidate.url || candidate.src;
+    var image = absoluteUrl(candidate);
     if (image) return image;
   }
   return SITE + "/og.jpg";
@@ -40,7 +41,7 @@ function firstImage(item) {
 
 function setMeta(html, attr, key, value) {
   var tag = "<meta " + attr + '=\"' + key + '\" content=\"' + escapeHtml(value) + '\">';
-  var re = new RegExp("<meta\\s+" + attr + '=\"' + key + '\"\\s+content=\"[^\"]*\\">', "i");
+  var re = new RegExp("<meta\\s+" + attr + '=\"' + key + '\"\\s+content=\"[^\"]*\"[^>]*>', "i");
   if (re.test(html)) return html.replace(re, tag);
   return html.replace(/<\/head>/i, "\n" + tag + "\n</head>");
 }
@@ -61,39 +62,47 @@ function decodeHtml(value) {
 }
 
 function pageDefaults(html, url) {
-  var titleMatch = html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);
+  var titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   var title = titleMatch ? decodeHtml(titleMatch[1].trim()) : "ID Luminescent Publishing";
   var description = decodeHtml(readMeta(html, "name", "description") || readMeta(html, "property", "og:description"));
   var image = absoluteUrl(decodeHtml(readMeta(html, "property", "og:image")), SITE + "/og.jpg");
-  var canonicalMatch = html.match(/<link\\s+[^>]*rel=\"canonical\"[^>]*href=\"([^\"]+)\"[^>]*>/i);
+  var canonicalMatch = html.match(/<link\s+[^>]*rel=\"canonical\"[^>]*href=\"([^\"]+)\"[^>]*>/i);
   var canonical = absoluteUrl(canonicalMatch ? decodeHtml(canonicalMatch[1]) : "", url.origin + url.pathname + url.search);
-  var isArticle = /^\\/articles\\/(?:read\\/|[^/]+\\/?$)/i.test(url.pathname) && url.pathname !== "/articles/";
+  var articlePath = url.pathname.indexOf("/articles/") === 0 && url.pathname !== "/articles/";
   return {
     title: title,
     description: description || title,
     image: image,
     url: canonical,
-    type: isArticle ? "article" : "website"
+    type: articlePath ? "article" : "website"
   };
 }
 
-function articleOrNoteRoute(url) {
-  var match;
-  if (/^\\/articles\\/read\\/?$/.test(url.pathname)) {
-    return { kind: "articles", slug: url.searchParams.get("slug") || "", id: url.searchParams.get("id") || "" };
+function contentRoute(url) {
+  var pathname = url.pathname;
+  var kind = "";
+  var slug = "";
+  var id = url.searchParams.get("id") || "";
+  if (pathname === "/articles/read" || pathname === "/articles/read/") {
+    kind = "articles";
+    slug = url.searchParams.get("slug") || "";
+  } else if (pathname === "/notes/read" || pathname === "/notes/read/") {
+    kind = "notes";
+    slug = url.searchParams.get("slug") || "";
+  } else if (pathname.indexOf("/articles/") === 0 && pathname !== "/articles/") {
+    kind = "articles";
+    slug = pathname.slice("/articles/".length).replace(/\/$/, "");
+  } else if (pathname.indexOf("/notes/") === 0 && pathname !== "/notes/") {
+    kind = "notes";
+    slug = pathname.slice("/notes/".length).replace(/\/$/, "");
   }
-  if (/^\\/notes\\/read\\/?$/.test(url.pathname)) {
-    return { kind: "notes", slug: url.searchParams.get("slug") || "", id: url.searchParams.get("id") || "" };
-  }
-  match = url.pathname.match(/^\\/articles\\/([^/]+)\\/?$/);
-  if (match && match[1] !== "read") return { kind: "articles", slug: decodeURIComponent(match[1]), id: "" };
-  match = url.pathname.match(/^\\/notes\\/([^/]+)\\/?$/);
-  if (match && match[1] !== "read") return { kind: "notes", slug: decodeURIComponent(match[1]), id: "" };
-  return null;
+  if (!kind || (!slug && !id)) return null;
+  try { slug = decodeURIComponent(slug); } catch (error) {}
+  return { kind: kind, slug: slug, id: id };
 }
 
 async function publishedItem(route) {
-  if (!route || (!route.slug && !route.id)) return null;
+  if (!route) return null;
   try {
     var response = await fetch(API + route.kind, { cf: { cacheTtl: 120 } });
     if (!response.ok) return null;
@@ -106,22 +115,22 @@ async function publishedItem(route) {
           (route.id && String(item.id) === String(route.id))) return item;
     }
   } catch (error) {
-    /* Keep the page's useful static metadata if the publishing API is unavailable. */
+    /* Preserve useful static metadata if the publishing API is unavailable. */
   }
   return null;
 }
 
 async function socialMetadata(html, url) {
   var meta = pageDefaults(html, url);
-  var route = articleOrNoteRoute(url);
+  var route = contentRoute(url);
   var item = await publishedItem(route);
   if (item) {
     meta.title = String(item.title || meta.title) + " — ID Luminescent Publishing";
     meta.description = String(item.excerpt || item.description || item.title || meta.description).trim();
-    meta.image = firstImage(item); // Preserve the actual public cover/media URL, including R2 URLs.
+    meta.image = firstImage(item); // Keep the published public media/R2 URL; do not proxy or replace it.
     meta.url = url.origin + url.pathname + url.search;
-    meta.type = route.kind === "articles" ? "article" : "article";
-    html = html.replace(/<title[^>]*>[\\s\\S]*?<\\/title>/i, "<title>" + escapeHtml(meta.title) + "</title>");
+    meta.type = "article";
+    html = html.replace(/<title[^>]*>[\s\S]*?<\/title>/i, "<title>" + escapeHtml(meta.title) + "</title>");
   }
 
   html = setMeta(html, "name", "description", meta.description);

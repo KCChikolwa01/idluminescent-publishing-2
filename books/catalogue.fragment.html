@@ -1,0 +1,89 @@
+<section class="api-featured-wrap">
+  <section id="featuredBook" hidden></section>
+  <div id="bookGrid" class="book-grid" aria-live="polite">
+    <p class="api-status">Loading the library…</p>
+  </div>
+</section>
+
+<script>
+(function () {
+  var API = "https://api.idluminescent.co.za";
+
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (character) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[character];
+    });
+  }
+
+  function safeUrl(value) {
+    try {
+      var url = new URL(String(value || ""), window.location.origin);
+      return url.protocol === "http:" || url.protocol === "https:" ? url.href : "";
+    } catch (error) {
+      return "";
+    }
+  }
+
+  function buyLinks(book) {
+    return (book.links || []).map(function (link) {
+      var url = safeUrl(link.url);
+      if (!url) return "";
+      return '<a class="buy-link" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(link.retailer || link.format || "Buy") + "</a>";
+    }).join("");
+  }
+
+  function cover(book, eager) {
+    var url = safeUrl(book.cover_image);
+    if (!url) return "";
+    return '<img src="' + esc(url) + '" alt="' + esc(book.title || "Book cover") + '"' + (eager ? ' fetchpriority="high"' : ' loading="lazy"') + '>';
+  }
+
+  async function loadBooks() {
+    var response = await fetch(API + "/api/public/books", { headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error("Could not load books (HTTP " + response.status + ")");
+    var data = await response.json();
+    var items = data && Array.isArray(data.items) ? data.items : [];
+
+    var hero = document.getElementById("featuredBook");
+    var grid = document.getElementById("bookGrid");
+    if (!hero || !grid) return;
+
+    var featured = items.find(function (book) { return Number(book.is_featured) === 1; });
+    if (featured) {
+      hero.innerHTML = '<div class="featured-card">' + cover(featured, true) +
+        "<div>" +
+        '<p class="eyebrow">Featured book</p>' +
+        "<h2>" + esc(featured.title || "") + "</h2>" +
+        (featured.subtitle ? '<p class="subtitle">' + esc(featured.subtitle) + "</p>" : "") +
+        "<p>" + esc(featured.description || "") + "</p>" +
+        '<div class="buy-links">' + buyLinks(featured) + "</div>" +
+        "</div></div>";
+      hero.hidden = false;
+    } else {
+      hero.hidden = true;
+      hero.textContent = "";
+    }
+
+    if (!items.length) {
+      grid.innerHTML = '<p class="api-status">No books are available yet.</p>';
+      return;
+    }
+
+    grid.innerHTML = items.map(function (book) {
+      return '<article class="book-card">' +
+        cover(book, false) +
+        "<h3>" + esc(book.title || "") + "</h3>" +
+        (book.subtitle ? '<p class="subtitle">' + esc(book.subtitle) + "</p>" : "") +
+        "<p>" + esc(book.description || "") + "</p>" +
+        '<div class="buy-links">' + buyLinks(book) + "</div>" +
+        "</article>";
+    }).join("");
+  }
+
+  loadBooks().catch(function (error) {
+    var grid = document.getElementById("bookGrid");
+    if (grid) grid.innerHTML = '<p class="api-status api-error">We could not load the library right now.</p>';
+    console.error(error);
+  });
+})();
+</script>

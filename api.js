@@ -5,8 +5,8 @@
      /api/public/articles
      /api/public/reflections
      /api/public/newsletter   (same letters)
-   Notes list shows title + excerpt only; full note opens at /notes/read/?slug=…
-   Articles list opens at /articles/read/?slug=…
+   Notes list shows title + excerpt only; full note opens at /notes/<slug>/
+   Articles list opens at /articles/<slug>/
    All API text is written with textContent / createTextNode only (no innerHTML). */
 (function () {
   "use strict";
@@ -634,10 +634,10 @@
     } catch (e) {}
   }
 
-  /* ---------- notes: list = preview only; full text on /notes/read/ ---------- */
+  /* ---------- notes: list = preview only; full text on /notes/<slug>/ ---------- */
   function noteHref(it) {
     var slug = String(it.slug || "").trim();
-    if (slug) return "/notes/read/?slug=" + encodeURIComponent(slug);
+    if (slug) return "/notes/" + encodeURIComponent(slug) + "/";
     if (it.id != null) return "/notes/read/?id=" + encodeURIComponent(String(it.id));
     return "";
   }
@@ -747,6 +747,10 @@
   function initNoteReader(box) {
     var params = new URLSearchParams(location.search || "");
     var slug = params.get("slug") || "";
+    if (!slug) {
+      var noteParts = location.pathname.replace(/\/+$/, "").split("/");
+      if (noteParts[1] === "notes" && noteParts[2] && noteParts[2] !== "read") slug = decodeURIComponent(noteParts[2]);
+    }
     var id = params.get("id") || "";
     setStatus(box, "Loading the note…", false);
     fetchItems(ENDPOINTS.notes).then(function (items) {
@@ -802,7 +806,7 @@
   /* ---------- articles ---------- */
   function articleHref(it) {
     var slug = String(it.slug || "").trim();
-    if (slug) return "/articles/read/?slug=" + encodeURIComponent(slug);
+    if (slug) return "/articles/" + encodeURIComponent(slug) + "/";
     if (it.id != null) return "/articles/read/?id=" + encodeURIComponent(String(it.id));
     return "";
   }
@@ -902,6 +906,10 @@
   function initReader(box) {
     var params = new URLSearchParams(location.search || "");
     var slug = params.get("slug") || "";
+    if (!slug) {
+      var articleParts = location.pathname.replace(/\/+$/, "").split("/");
+      if (articleParts[1] === "articles" && articleParts[2] && articleParts[2] !== "read") slug = decodeURIComponent(articleParts[2]);
+    }
     var id = params.get("id") || "";
     setStatus(box, "Loading the article…", false);
     fetchItems(ENDPOINTS.articles).then(function (items) {

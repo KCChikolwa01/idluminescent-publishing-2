@@ -1,5 +1,5 @@
 /* Render active sponsor placements promised by the sponsorship tiers.
-   Principal sponsor (World of Ideas) uses a subtle continuous glow animation. */
+   The principal sponsor name comes from the dashboard. Premium sponsors show the name with the logo. */
 (function () {
   "use strict";
   if (window.__idlSponsorsLoaded) return;
@@ -26,17 +26,18 @@
       node.target = "_blank";
       node.rel = "noopener noreferrer sponsored";
     }
+    var company = String((item && (item.company_name || item.name)) || "").trim();
     if (item.logo_url) {
       var image = document.createElement("img");
       image.src = item.logo_url;
-      image.alt = item.company_name || "Sponsor";
+      image.alt = company || "Sponsor";
       image.loading = "lazy";
       node.appendChild(image);
     }
-    if (!item.logo_url || !item.company_name) {
+    if (company || !item.logo_url) {
       var name = document.createElement("span");
       name.className = "sponsor-placement-name";
-      name.textContent = item.company_name || "Sponsor";
+      name.textContent = company || "Sponsor";
       node.appendChild(name);
     }
     return node;
@@ -59,7 +60,6 @@
       + ".sponsor-principal-kicker{font:800 9px/1.2 Inter,Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--soft,#6b5e4e)}"
       + ".sponsor-principal-name{font:800 12px/1.2 Inter,Arial,sans-serif;letter-spacing:.04em;color:#1a4f8c}"
       + ".sponsor-principal-sub{font:600 10px/1.2 Inter,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#3a6ea5}"
-      /* Subtle continuous glow / soft flicker — principal only */
       + ".sponsor-principal{"
       + "animation:idl-sponsor-glow 4.8s ease-in-out infinite;"
       + "will-change:filter,opacity,box-shadow;"
@@ -105,10 +105,11 @@
     var headerWrap = document.querySelector("header .wrap");
     if (!principal || !headerWrap || document.querySelector(".sponsor-principal")) return;
 
+    var company = String(principal.company_name || principal.name || "Sponsor").trim();
     var page = principal.id != null ? "/sponsorship/partner/?id=" + encodeURIComponent(String(principal.id)) : "";
     var placement = document.createElement(page || principal.website_url ? "a" : "div");
     placement.className = "sponsor-principal";
-    placement.setAttribute("aria-label", "Principal sponsor: World of Ideas");
+    placement.setAttribute("aria-label", "Principal sponsor: " + company);
     if (page) {
       placement.href = page;
     } else if (principal.website_url) {
@@ -120,7 +121,7 @@
     if (principal.logo_url) {
       var image = document.createElement("img");
       image.src = principal.logo_url;
-      image.alt = "World of Ideas";
+      image.alt = company;
       image.loading = "lazy";
       image.decoding = "async";
       placement.appendChild(image);
@@ -133,13 +134,9 @@
     kicker.textContent = "Principal Sponsor";
     var name = document.createElement("span");
     name.className = "sponsor-principal-name";
-    name.textContent = "WI";
-    var sub = document.createElement("span");
-    sub.className = "sponsor-principal-sub";
-    sub.textContent = "World of Ideas";
+    name.textContent = company;
     copy.appendChild(kicker);
     copy.appendChild(name);
-    copy.appendChild(sub);
     placement.appendChild(copy);
 
     var header = headerWrap.closest("header") || headerWrap;

@@ -27,18 +27,25 @@
       node.rel = "noopener noreferrer sponsored";
     }
     var company = String((item && (item.company_name || item.name)) || "").trim();
-    if (item.logo_url) {
+    if (item && item.logo_url) {
       var image = document.createElement("img");
       image.src = item.logo_url;
       image.alt = company || "Sponsor";
       image.loading = "lazy";
+      image.decoding = "async";
       node.appendChild(image);
     }
-    if (company || !item.logo_url) {
+    /* Always show the sponsor name when available (with or without logo). */
+    if (company) {
       var name = document.createElement("span");
       name.className = "sponsor-placement-name";
-      name.textContent = company || "Sponsor";
+      name.textContent = company;
       node.appendChild(name);
+    } else if (!(item && item.logo_url)) {
+      var fallback = document.createElement("span");
+      fallback.className = "sponsor-placement-name";
+      fallback.textContent = "Sponsor";
+      node.appendChild(fallback);
     }
     return node;
   }
@@ -52,7 +59,7 @@
       + ".sponsor-placement-title{font:800 10px/1.4 Inter,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--soft,#6b5e4e);margin:0 0 7px}"
       + ".sponsor-placement-card{display:inline-flex;align-items:center;justify-content:center;gap:8px;color:inherit;text-decoration:none;font-weight:700}"
       + ".sponsor-placement-card img{display:block;max-width:130px;max-height:42px;width:auto;object-fit:contain}"
-      + ".sponsor-placement-name{font-size:13px}"
+      + ".sponsor-placement-name{font-size:13px;font-weight:700;line-height:1.25;max-width:11rem}"
       + ".sponsor-principal{display:flex;align-items:center;gap:10px;margin-left:auto;padding:6px 12px;border-left:1px solid var(--line,#c4b39a);font:700 11px/1.3 Inter,Arial,sans-serif;text-decoration:none;color:inherit;border-radius:10px;position:relative}"
       + "header.bar>.sponsor-principal{margin:0;border-left:0;border-top:1px solid var(--line,#d9ccb4);justify-content:center;padding:10px 16px}"
       + ".sponsor-principal img{display:block;max-width:110px;max-height:36px;width:auto;object-fit:contain;border-radius:4px}"

@@ -1,51 +1,23 @@
-/* Readability refinements and the house mark alongside the About copy. */
-.prose > h2:first-child::after {
-  content: "";
-  float: right;
+/* House image: align beside the complete house copy on wide screens, below on mobile. */
+.house-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 280px);
+  gap: var(--s4);
+  align-items: center;
+  margin: 0 0 var(--s3);
+}
+.house-copy { min-width: 0; }
+.house-copy h2 { margin-top: 0 !important; }
+.house-copy p { max-width: 66ch; }
+.house-image {
   display: block;
-  width: clamp(112px, 18vw, 168px);
-  aspect-ratio: 1;
-  margin: 4px 0 var(--s2) var(--s3);
+  width: 100%;
+  height: auto;
   border: 1px solid var(--line);
-  border-radius: 50%;
-  background: #fbf8f0 url("/brand/mark.jpg") center / cover no-repeat;
+  border-radius: 13px;
+  background: #fbf8f0;
 }
-.prose > h2:first-child { max-width: 760px; }
-.prose > p { max-width: 760px; }
-.partnership-copy {
-  display: block;
-  max-width: 74ch;
-}
-.partnership-copy p {
-  margin: 0 0 var(--s2);
-  font-size: 17px;
-  line-height: 1.62;
-}
-.partnership-copy p:last-child { margin-bottom: 0; }
-.partnership-card p,
-.bring-item p,
-.business-item p,
-.section-intro,
-.partnership-contact > p:not(.kicker) {
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-.partnership-card h3,
-.bring-item h3,
-.business-item h3 { line-height: 1.35; }
-@media (max-width: 760px) {
-  .partnership-grid { grid-template-columns: 1fr; }
-  .partnership-card { padding: var(--s2) 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
-  .partnership-card:hover { border-color: var(--line); }
-  .prose > h2:first-child::after { width: 112px; }
-}
-@media (max-width: 520px) {
-  .prose > h2:first-child::after {
-    width: 92px;
-    margin-left: var(--s2);
-  }
-  .partnership-copy p { font-size: 16px; }
-}
-@media (prefers-color-scheme: dark) {
-  .prose > h2:first-child::after { background-color: var(--wash); }
+@media (max-width: 700px) {
+  .house-feature { grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+  .house-image { grid-row: 2; width: min(100%, 300px); justify-self: center; }
 }

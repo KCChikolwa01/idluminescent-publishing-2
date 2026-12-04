@@ -1,7 +1,9 @@
-/* About page layout — aligned with the site's existing cream, brown and type styles. */
-:root { --about-content-width: 1000px; --about-gutter: 21px; }
+/* Structural About-page overrides. Scoped here so shared pages stay untouched. */
+:root {
+  --about-content-width: 1000px;
+  --about-gutter: 21px;
+}
 
-/* Use one centered measure for the page introduction and all following sections. */
 .pagehead .wrap,
 .prose,
 main.partnerships {
@@ -14,18 +16,28 @@ main.partnerships {
 .pagehead h1,
 .pagehead p { text-align: left; }
 .prose {
-  padding: var(--s4) 0;
   min-width: 0;
+  padding: var(--s4) 0;
   font-size: 18px;
   line-height: 1.618;
   overflow-wrap: break-word;
 }
-.prose > *,
-.prose * { min-width: 0; box-sizing: border-box; }
 .prose h2,
-.partnerships h2 { text-align: left; }
+.prose h3,
+.prose p,
+main.partnerships h2,
+main.partnerships h3,
+main.partnerships p,
+main.partnerships li {
+  display: block !important;
+  float: none !important;
+  white-space: normal !important;
+  text-align: left;
+}
 .prose h2 { margin: var(--s4) 0 var(--s2); }
 .prose p { max-width: 68ch; margin: 0 0 var(--s3); }
+.prose > *,
+.prose * { min-width: 0; box-sizing: border-box; }
 .house-feature {
   display: grid;
   grid-template-columns: minmax(0, 1.618fr) minmax(180px, .618fr);
@@ -35,20 +47,14 @@ main.partnerships {
 }
 .house-copy { min-width: 0; }
 .house-copy h2 { margin-top: 0 !important; }
-.house-copy p { max-width: 68ch; line-height: 1.618; text-wrap: pretty; }
-.house-image {
-  display: block;
-  width: 100%;
-  max-width: 280px;
-  height: auto;
-  justify-self: end;
-}
+.house-copy p { max-width: 68ch; line-height: 1.618; }
+.house-image { display: block; width: 100%; max-width: 280px; height: auto; justify-self: end; }
 .prose .tiles { margin-top: var(--s3) !important; gap: var(--s3); }
-.prose .tile { min-width: 0; }
+.prose .tile { display: block; min-width: 0; }
 .prose .tile p { margin: 0; }
 
 main.partnerships {
-  display: block;
+  display: block !important;
   min-width: 0;
   padding: 0 0 var(--s5);
   font-size: 17px;
@@ -58,44 +64,33 @@ main.partnerships {
 main.partnerships *,
 main.partnerships *::before,
 main.partnerships *::after { min-width: 0; box-sizing: border-box; }
-main.partnerships > section { width: 100%; max-width: 100%; }
+main.partnerships > section { display: block !important; width: 100%; max-width: 100%; }
+main.partnerships h2 { margin: 0 0 var(--s2); }
+main.partnerships h3 { margin: 0 0 var(--s1); font: 700 16px/1.4 var(--sans); }
+main.partnerships p { margin: 0 0 var(--s2); }
 .partnership-intro { padding: var(--s4) 0; }
-.partnership-intro h2 { margin: 0 0 var(--s1); }
-.partnership-subtitle { margin: 0 0 var(--s3); }
+.partnership-intro h2 { margin-bottom: var(--s1); }
+.partnership-subtitle { margin-bottom: var(--s3); }
 .partnership-copy {
-  display: grid;
+  display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s2) var(--s4);
 }
-.partnership-copy p,
-.partnership-card p,
-.business-item p,
-.bring-item p,
-.section-intro,
-.engagement-options p,
-.engagement-options li,
-.phase-content,
-.principles span,
-.partnership-contact > p:not(.kicker) {
-  max-width: 68ch;
-  margin-top: 0;
-  overflow-wrap: break-word;
-  line-height: 1.618;
-}
-.partnership-copy p { margin-bottom: 0; }
-.partnership-section { padding: var(--s4) 0; }
-.partnership-heading { margin-bottom: var(--s3); }
+.partnership-copy p { max-width: 68ch; margin: 0; }
+.partnership-section { display: block !important; padding: var(--s4) 0; }
+.partnership-heading { display: block !important; margin: 0 0 var(--s3); }
+.partnership-heading .kicker { margin: 0 0 var(--s1); }
 .partnership-heading h2 { margin: 0; }
-.partnership-heading > .kicker { margin-bottom: var(--s1); }
+.partnership-heading .section-intro { max-width: 68ch; margin: var(--s2) 0 0; }
 .partnership-grid,
 .bring-grid {
-  display: grid;
+  display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
   gap: var(--s3) var(--s4);
 }
-/* Quiet editorial entries: consistent icon, heading and copy alignment without heavy cards. */
 .partnership-card {
-  display: grid;
+  display: grid !important;
   grid-template-columns: 25px minmax(0, 1fr);
   align-items: start;
   gap: var(--s2);
@@ -105,29 +100,32 @@ main.partnerships > section { width: 100%; max-width: 100%; }
   border-radius: 0;
   background: transparent;
 }
-.partnership-icon {
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  margin-top: 1px;
-  border: 0;
-  color: var(--flame);
-  font: 600 15px/1 var(--sans);
-}
+.partnership-card > div { display: block !important; min-width: 0; }
+.partnership-icon { display: grid !important; width: 22px; height: 22px; place-items: center; color: var(--flame); font: 600 15px/1 var(--sans); }
 .partnership-card h3,
-.bring-item h3,
-.business-item h3 {
-  margin: 0 0 var(--s1);
-  font-family: var(--sans);
+.business-item h3,
+.bring-item h3 { margin: 0 0 var(--s1); }
+.partnership-card p,
+.business-item p,
+.bring-item p,
+.section-intro,
+.business-lede,
+.engagement-options p,
+.phase-content p,
+.phase-content li,
+.principles span,
+.partnership-contact > p:not(.kicker) {
+  max-width: 68ch;
+  margin-top: 0;
   font-size: 16px;
-  line-height: 1.35;
-  text-align: left;
+  line-height: 1.618;
   overflow-wrap: break-word;
 }
 .partnership-card p,
-.bring-item p { margin-bottom: 0; font-size: 16px; }
+.bring-item p,
+.business-item p { margin-bottom: 0; }
 .business-section {
+  display: block !important;
   width: 100%;
   margin: var(--s3) 0;
   padding: var(--s4);
@@ -135,52 +133,28 @@ main.partnerships > section { width: 100%; max-width: 100%; }
   border-radius: 0;
   background: var(--wash);
 }
-.business-section .partnership-heading { max-width: 68ch; }
-.section-intro { margin: var(--s2) 0 0; }
-.business-lede { margin: 0 0 var(--s2); color: var(--soft); font-size: 16px; line-height: 1.618; }
+.business-lede { margin: 0 0 var(--s2); }
 .business-grid {
-  display: grid;
+  display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: var(--s4);
 }
-.business-item { padding: var(--s2) 0; border-top: 1px solid var(--line); }
-.business-item p,
-.engagement-options p,
-.engagement-options li { margin-bottom: 0; font-size: 16px; }
-.engagement-options { margin-top: var(--s3); padding-top: var(--s2); border-top: 1px solid var(--line); }
-.engagement-options h3 { margin: 0 0 var(--s1); font-family: var(--sans); font-size: 16px; line-height: 1.4; }
-.engagement-options p { margin-bottom: var(--s1); }
-.engagement-options ul {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s1) var(--s3);
-  margin: 0;
-  padding-left: 1.2em;
-}
-.engagement-options li { padding-left: 2px; }
-.bring-item {
-  padding: var(--s2) 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-}
-.roadmap { position: relative; margin: 0; }
-.roadmap::before {
-  content: "";
-  position: absolute;
-  top: 24px;
-  bottom: 24px;
-  left: 17px;
-  width: 1px;
-  background: var(--line);
-}
-.roadmap-phase { position: relative; border-top: 1px solid var(--line); }
+.business-item { display: block !important; padding: var(--s2) 0; border-top: 1px solid var(--line); }
+.engagement-options { display: block !important; margin-top: var(--s3); padding-top: var(--s2); border-top: 1px solid var(--line); }
+.engagement-options h3 { margin: 0 0 var(--s1); }
+.engagement-options p { margin: 0 0 var(--s1); }
+.engagement-options ul { display: block !important; margin: 0; padding-left: 1.2em; }
+.engagement-options li { display: list-item !important; margin: 0 0 var(--s1); }
+.bring-item { display: block !important; padding: var(--s2) 0; border: 0; border-top: 1px solid var(--line); background: transparent; }
+
+/* Keep roadmap numbering and phase titles readable, with the phase details below. */
+.roadmap { display: block !important; position: relative; margin: 0; }
+.roadmap-phase { display: block !important; position: relative; border-top: 1px solid var(--line); }
 .roadmap-phase:last-child { border-bottom: 1px solid var(--line); }
 .roadmap-phase summary {
   position: relative;
   z-index: 1;
-  display: grid;
+  display: grid !important;
   grid-template-columns: 36px minmax(0, 1fr) 20px;
   align-items: center;
   gap: var(--s2);
@@ -190,69 +164,29 @@ main.partnerships > section { width: 100%; max-width: 100%; }
   list-style: none;
   color: var(--ink);
   font-family: var(--sans);
+  white-space: normal !important;
 }
 .roadmap-phase summary::-webkit-details-marker { display: none; }
-.phase-marker {
-  width: 35px;
-  height: 35px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--flame);
-  font: 800 11px var(--sans);
-}
-.phase-title { font-size: 16px; font-weight: 700; line-height: 1.4; overflow-wrap: break-word; }
-.phase-toggle { position: relative; width: 18px; height: 18px; }
+.phase-marker { display: grid !important; width: 35px; height: 35px; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--flame); font: 800 11px var(--sans); }
+.phase-title { display: block !important; font-size: 16px; font-weight: 700; line-height: 1.4; }
+.phase-toggle { position: relative; display: block !important; width: 18px; height: 18px; }
 .phase-toggle::before,
-.phase-toggle::after {
-  content: "";
-  position: absolute;
-  left: 3px;
-  top: 8px;
-  width: 12px;
-  height: 1px;
-  background: var(--flame);
-  transition: transform .18s ease;
-}
+.phase-toggle::after { content: ""; position: absolute; left: 3px; top: 8px; width: 12px; height: 1px; background: var(--flame); transition: transform .18s ease; }
 .phase-toggle::after { transform: rotate(90deg); }
 .roadmap-phase[open] .phase-toggle::after { transform: rotate(0); }
-.roadmap-phase summary:hover .phase-title { color: var(--flame); }
-.roadmap-phase summary:focus-visible { outline: 2px solid var(--flame); outline-offset: 3px; }
-.phase-content {
-  max-width: 68ch;
-  padding: 0 25px var(--s3) 51px;
-  color: var(--soft);
-  font-size: 16px;
-}
-.phase-content h3 { margin: var(--s2) 0 var(--s1); color: var(--ink); font: 800 12px var(--sans); letter-spacing: .1em; text-transform: uppercase; }
-.phase-content ul { margin: 0 0 var(--s2); padding-left: 1.2em; }
-.phase-content li { padding-left: 3px; margin: 3px 0; }
-.phase-content .phase-outcome { margin: 0; padding-top: var(--s2); border-top: 1px solid var(--line); }
-.phase-outcome strong { color: var(--ink); }
-.principles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--s4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: principle;
-}
-.principles li {
-  counter-increment: principle;
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  column-gap: var(--s2);
-  padding: var(--s2) 0;
-  border-top: 1px solid var(--line);
-  font-size: 16px;
-}
+.phase-content { display: block !important; max-width: 68ch; padding: 0 25px var(--s3) 51px; color: var(--soft); font-size: 16px; }
+.phase-content h3 { margin: var(--s2) 0 var(--s1); font: 800 12px/1.4 var(--sans); letter-spacing: .1em; text-transform: uppercase; }
+.phase-content ul { display: block !important; margin: 0 0 var(--s2); padding-left: 1.2em; }
+.phase-content li { display: list-item !important; margin: 0 0 var(--s1); }
+.phase-content .phase-outcome { display: block !important; margin: 0; padding-top: var(--s2); border-top: 1px solid var(--line); }
+.principles { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s4); margin: 0; padding: 0; list-style: none; counter-reset: principle; }
+.principles li { counter-increment: principle; display: grid !important; grid-template-columns: 28px minmax(0, 1fr); column-gap: var(--s2); padding: var(--s2) 0; border-top: 1px solid var(--line); }
 .principles li::before { content: "0" counter(principle); grid-row: span 2; color: var(--flame); font: 800 11px/1.6 var(--sans); }
-.principles strong { font-family: var(--sans); font-size: 15px; }
-.principles span { color: var(--soft); }
+.principles strong { display: block !important; margin: 0 0 4px; font: 700 15px/1.4 var(--sans); }
+.principles span { display: block !important; color: var(--soft); }
+
 .partnership-contact {
+  display: block !important;
   width: 100%;
   max-width: 100%;
   margin: var(--s4) 0 0;
@@ -262,14 +196,16 @@ main.partnerships > section { width: 100%; max-width: 100%; }
   border-radius: 0;
   background: transparent;
 }
+.partnership-contact > .kicker { margin: 0 0 var(--s1); }
 .partnership-contact h2 { max-width: 32ch; margin: 0 0 var(--s2); }
-.partnership-contact > p:not(.kicker) { margin: 0 0 var(--s2); }
-.contact-signoff { display: grid; justify-items: start; gap: 2px; margin: var(--s3) 0; font: 14px/1.5 var(--sans); }
+.partnership-contact > p:not(.kicker) { display: block !important; margin: 0 0 var(--s2); }
+.contact-signoff { display: flex !important; flex-direction: column !important; align-items: flex-start; gap: 4px; margin: var(--s3) 0; font: 14px/1.5 var(--sans); }
+.contact-signoff > * { display: block !important; width: auto; max-width: 100%; margin: 0; }
 .contact-signoff strong { font-size: 16px; color: var(--ink); }
 .contact-signoff span,
 .contact-signoff a { color: var(--soft); overflow-wrap: anywhere; }
 .contact-signoff a { color: var(--flame); }
-.partnership-contact-button { min-height: 44px; margin-top: 2px; }
+.partnership-contact-button { display: inline-flex !important; min-height: 44px; margin-top: 2px; }
 
 @media (max-width: 760px) {
   :root { --about-gutter: 18px; }
@@ -283,12 +219,11 @@ main.partnerships > section { width: 100%; max-width: 100%; }
   .partnership-grid,
   .business-grid,
   .bring-grid,
-  .principles,
-  .engagement-options ul { grid-template-columns: minmax(0, 1fr); }
+  .principles { grid-template-columns: minmax(0, 1fr); }
   .partnership-intro,
   .partnership-section { padding-block: var(--s3); }
   .business-section { padding: var(--s3); }
-  .partnership-contact { padding-top: var(--s3); }
+  .engagement-options ul { display: block !important; }
   .phase-content { padding-right: 0; }
 }
 @media (max-width: 420px) {
@@ -297,8 +232,8 @@ main.partnerships > section { width: 100%; max-width: 100%; }
   main.partnerships,
   .pagehead .wrap { width: calc(100% - (2 * var(--about-gutter))); }
   .prose { font-size: 17px; }
-  .partnerships { font-size: 16px; }
-  .partnerships h2 { font-size: clamp(25px, 7vw, 30px); }
+  main.partnerships { font-size: 16px; }
+  main.partnerships h2 { font-size: clamp(25px, 7vw, 30px); }
   .business-section { padding: var(--s2); }
   .partnership-card { grid-template-columns: 22px minmax(0, 1fr); gap: var(--s1); }
   .roadmap-phase summary { grid-template-columns: 34px minmax(0, 1fr) 18px; gap: 10px; }

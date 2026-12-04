@@ -1,150 +1,130 @@
-/* About page: golden-ratio measure, clear hierarchy, and responsive layouts. */
-.prose {
-  width: min(100%, 1000px);
-  max-width: none;
-  margin: 0 auto;
-  padding: clamp(21px, 4vw, 34px) clamp(16px, 3vw, 24px) 55px;
-  font-size: clamp(16px, 1.25vw, 19px);
-  line-height: 1.618;
+/* About page: contained, readable layout on every screen. */
+html, body { max-width: 100%; overflow-x: hidden; }
+.prose,
+.partnerships {
+  width: 100%;
+  max-width: 100%;
+  margin-inline: 0;
+  box-sizing: border-box;
 }
-.prose h2 { font-size: clamp(25px, 3vw, 34px); }
-.prose p { max-width: 68ch; }
+.prose {
+  max-width: 618px;
+  margin: 0 auto;
+  padding: var(--s4) var(--s3) var(--s5);
+  overflow-wrap: anywhere;
+}
+.partnerships {
+  width: min(100%, 1000px);
+  margin: 0 auto;
+  padding: 0 var(--s3) var(--s5);
+  overflow-wrap: anywhere;
+}
+.partnerships *,
+.partnership-contact *,
+.prose * { max-width: 100%; box-sizing: border-box; }
 .house-feature {
   display: grid;
-  grid-template-columns: minmax(0, 1.618fr) minmax(180px, .618fr);
+  grid-template-columns: minmax(0, 1.618fr) minmax(190px, .618fr);
   gap: clamp(21px, 4vw, 34px);
   align-items: center;
-  margin: 0 0 34px;
+  margin: 0 0 var(--s3);
 }
 .house-copy { min-width: 0; }
 .house-copy h2 { margin-top: 0 !important; }
-.house-copy p { max-width: 62ch; line-height: 1.618; text-wrap: pretty; }
+.house-copy p { max-width: 62ch; line-height: 1.58; text-wrap: pretty; }
 .house-image {
   display: block;
   width: 100%;
   max-width: 280px;
   height: auto;
   justify-self: end;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  background: #fbf8f0;
 }
-.partnerships {
-  width: min(calc(100% - 42px), 1000px);
-  margin: 0 auto;
-  padding: 0 0 55px;
+.partnership-copy,
+.partnership-grid,
+.business-grid,
+.bring-grid,
+.principles,
+.engagement-options ul {
   min-width: 0;
+}
+.partnership-copy p,
+.partnership-card p,
+.business-item p,
+.bring-item p,
+.section-intro,
+.engagement-options p,
+.engagement-options li,
+.phase-content,
+.principles span,
+.partnership-contact > p:not(.kicker) {
+  max-width: 62ch;
   overflow-wrap: anywhere;
-  font-size: clamp(15px, 1.15vw, 17px);
-  line-height: 1.618;
+  word-break: normal;
 }
-.partnerships *, .partnership-contact * { min-width: 0; }
-.partnerships h2 {
-  margin: 0 0 13px;
-  font-size: clamp(27px, 3.2vw, 38px);
-  line-height: 1.15;
-  letter-spacing: -.02em;
-  overflow-wrap: anywhere;
-}
-.partnerships h3 { font-weight: 800; }
-.partnership-intro { padding: 34px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.partnership-intro > .kicker { margin-bottom: 8px; }
-.partnership-intro h2 { margin-bottom: 4px; }
-.partnership-subtitle { margin: 0 0 21px; color: var(--flame); font-size: clamp(17px, 1.6vw, 21px); font-style: italic; line-height: 1.35; }
-.partnership-copy { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 21px; }
-.partnership-copy p { margin: 0; color: var(--soft); font-size: 16px; line-height: 1.618; overflow-wrap: anywhere; }
-.partnership-section { padding: 34px 0; border-bottom: 1px solid var(--line); }
-.partnership-heading { margin-bottom: 21px; }
-.partnership-heading > .kicker { margin-bottom: 6px; }
-.partnership-heading h2 { margin-bottom: 0; }
-.partnership-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
-.partnership-card {
-  display: grid;
-  grid-template-columns: 27px minmax(0, 1fr);
-  align-items: start;
-  gap: 13px;
-  padding: 21px;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  background: #fbf8f0;
-}
-.partnership-icon { width: 25px; height: 25px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--flame); font-family: var(--sans); font-size: 14px; line-height: 1; }
-.partnership-card h3, .bring-item h3, .business-item h3 { margin: 0 0 5px; font-family: var(--sans); font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
-.partnership-card p, .bring-item p { margin: 0; color: var(--soft); font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
-.bring-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 21px; }
-.bring-item { padding: 21px; border: 1px solid var(--line); border-radius: 13px; background: #fbf8f0; }
-.section-intro { max-width: 62ch; margin: 13px 0 0; color: var(--soft); font-size: 16px; line-height: 1.618; overflow-wrap: anywhere; }
-.business-section { margin: 21px 0; padding: clamp(21px, 3.5vw, 34px); border: 1px solid var(--line); border-radius: 18px; background: var(--wash); }
-.business-section .partnership-heading { max-width: 62ch; }
-.business-lede { margin: 0 0 13px; color: var(--soft); font-size: 15px; line-height: 1.55; }
-.business-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 34px; }
-.business-item { padding: 13px 0; border-top: 1px solid var(--line); }
-.business-item p, .engagement-options p, .engagement-options li { margin: 0; color: var(--soft); font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
-.engagement-options { margin-top: 21px; padding-top: 13px; border-top: 1px solid var(--line); }
-.engagement-options h3 { margin: 0 0 5px; font-family: var(--sans); font-size: 16px; line-height: 1.4; }
-.engagement-options p { margin-bottom: 5px; }
-.engagement-options ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 21px; margin: 0; padding-left: 1.2em; }
-.engagement-options li { padding-left: 2px; }
-.roadmap { position: relative; margin-left: 8px; }
-.roadmap::before { content: ""; position: absolute; top: 24px; bottom: 24px; left: 17px; width: 1px; background: var(--line); }
-.roadmap-phase { position: relative; border-top: 1px solid var(--line); }
-.roadmap-phase:last-child { border-bottom: 1px solid var(--line); }
-.roadmap-phase summary { position: relative; z-index: 1; display: grid; grid-template-columns: 36px minmax(0, 1fr) 20px; align-items: center; gap: 13px; min-height: 58px; padding: 8px 0; cursor: pointer; list-style: none; font-family: var(--sans); color: var(--ink); }
-.roadmap-phase summary::-webkit-details-marker { display: none; }
-.phase-marker { width: 35px; height: 35px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--flame); font: 800 11px var(--sans); }
-.phase-title { font-size: 15px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
-.phase-toggle { position: relative; width: 18px; height: 18px; }
-.phase-toggle::before, .phase-toggle::after { content: ""; position: absolute; left: 3px; top: 8px; width: 12px; height: 1px; background: var(--flame); transition: transform .18s ease; }
-.phase-toggle::after { transform: rotate(90deg); }
-.roadmap-phase[open] .phase-toggle::after { transform: rotate(0); }
-.roadmap-phase summary:hover .phase-title { color: var(--flame); }
-.roadmap-phase summary:focus-visible { outline: 2px solid var(--flame); outline-offset: 3px; border-radius: 3px; }
-.phase-content { padding: 0 25px 18px 51px; color: var(--soft); font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
-.phase-content h3 { margin: 13px 0 4px; color: var(--ink); font: 800 12px var(--sans); letter-spacing: .1em; text-transform: uppercase; }
-.phase-content ul { margin: 0 0 13px; padding-left: 1.2em; }
-.phase-content li { padding-left: 3px; margin: 3px 0; }
-.phase-content .phase-outcome { margin: 0; padding-top: 13px; border-top: 1px solid var(--line); }
-.phase-outcome strong { color: var(--ink); }
-.principles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 34px; margin: 0; padding: 0; list-style: none; counter-reset: principle; }
-.principles li { counter-increment: principle; display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 13px; padding: 13px 0; border-top: 1px solid var(--line); font-size: 15px; }
-.principles li::before { content: "0" counter(principle); grid-row: span 2; color: var(--flame); font: 800 11px/1.6 var(--sans); }
-.principles strong { font-family: var(--sans); font-size: 14px; }
-.principles span { color: var(--soft); overflow-wrap: anywhere; }
-.partnership-contact { width: 100%; max-width: none; margin: 34px 0 0; padding: clamp(21px, 3.5vw, 34px); border: 1px solid var(--line); border-radius: 18px; background: var(--wash); overflow-wrap: anywhere; }
-.partnership-contact h2 { max-width: 26ch; margin-bottom: 13px; }
-.partnership-contact > p:not(.kicker) { max-width: 65ch; margin: 0 0 13px; color: var(--soft); font-size: 16px; line-height: 1.6; }
-.contact-signoff { display: grid; justify-items: start; gap: 2px; margin: 21px 0; font: 14px/1.5 var(--sans); }
-.contact-signoff strong { font-size: 16px; color: var(--ink); }
-.contact-signoff span { color: var(--soft); overflow-wrap: anywhere; }
-.contact-signoff a { color: var(--flame); overflow-wrap: anywhere; }
-.partnership-contact-button { min-height: 44px; margin-top: 2px; }
 @media (max-width: 760px) {
-  .prose { width: 100%; padding: 21px 16px 34px; }
-  .house-feature { grid-template-columns: minmax(0, 1fr); gap: 13px; }
-  .house-image { grid-row: 2; justify-self: center; width: min(100%, 300px); }
-  .partnership-copy, .partnership-grid, .business-grid, .bring-grid, .principles, .engagement-options ul { grid-template-columns: 1fr; }
-  .partnership-section { padding: 21px 0; }
-  .partnership-card { padding: 13px; }
-  .business-section { padding: 21px; }
-  .partnership-contact { padding: 21px; }
-  .partnership-contact h2 { max-width: none; }
-  .phase-content { padding-right: 6px; }
+  .prose {
+    max-width: 100%;
+    padding: var(--s3) var(--s3) var(--s4);
+  }
+  .partnerships {
+    width: 100%;
+    padding-inline: var(--s3);
+  }
+  .house-feature {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s2);
+  }
+  .house-image {
+    grid-row: 2;
+    justify-self: center;
+    width: min(100%, 280px);
+  }
+  .partnership-copy,
+  .partnership-grid,
+  .business-grid,
+  .bring-grid,
+  .principles,
+  .engagement-options ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .partnership-card,
+  .bring-item,
+  .business-section,
+  .partnership-contact {
+    width: 100%;
+  }
+  .partnership-card {
+    grid-template-columns: 27px minmax(0, 1fr);
+  }
+  .roadmap-phase summary {
+    grid-template-columns: 34px minmax(0, 1fr) 18px;
+  }
+  .phase-content {
+    padding-right: 0;
+  }
 }
 @media (max-width: 420px) {
-  .partnerships { width: min(calc(100% - 24px), 1000px); }
-  .partnerships h2 { font-size: 27px; }
-  .partnership-subtitle { font-size: 18px; }
-  .roadmap { margin-left: 0; }
-  .roadmap-phase summary { grid-template-columns: 34px minmax(0, 1fr) 18px; gap: 10px; }
-  .phase-marker { width: 32px; height: 32px; }
-  .phase-title { font-size: 14px; }
-  .phase-content { padding-left: 44px; font-size: 14px; }
-  .principles li { padding: 10px 0; }
-}
-@media (prefers-color-scheme: dark) {
-  .partnership-card, .bring-item { background: var(--wash); }
-  .business-section, .partnership-contact { background: var(--wash); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .phase-toggle::before, .phase-toggle::after { transition: none; }
+  .prose,
+  .partnerships {
+    padding-inline: 16px;
+  }
+  .partnerships h2 {
+    max-width: 100%;
+    font-size: clamp(24px, 8vw, 28px);
+  }
+  .partnership-card,
+  .bring-item,
+  .business-section,
+  .partnership-contact {
+    min-width: 0;
+  }
+  .partnership-card p,
+  .bring-item p,
+  .business-item p,
+  .principles span,
+  .phase-content,
+  .partnership-contact > p:not(.kicker) {
+    font-size: 16px;
+    line-height: 1.58;
+  }
 }

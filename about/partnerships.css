@@ -490,28 +490,85 @@ main.partnerships .kicker {
 }
 
 
-/* Dark mode — readable panels and text */
+/* Dark mode: force panels + text (fixes light text on cream cards) */
 @media (prefers-color-scheme: dark) {
   :root {
-    --about-rule: rgba(201, 160, 106, 0.28);
+    --about-rule: rgba(201, 160, 106, 0.35);
+  }
+
+  /* Kill bright cream surfaces on About */
+  .house-feature,
+  .prose .tile,
+  .partnership-card-panel,
+  .business-section,
+  .roadmap-phase,
+  .contact-signoff,
+  main.partnerships .partnership-contact {
+    background: #2a2420 !important;
+    background-image: none !important;
+    border-color: var(--about-rule) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4) !important;
+    color: #f0e8dc !important;
+  }
+
+  .house-feature,
+  .partnership-card-panel,
+  .business-section {
+    background: linear-gradient(180deg, #322b24 0%, #241f1b 100%) !important;
+  }
+
+  /* All text on About → light */
+  .pagehead h1,
+  .pagehead p,
+  .pagehead .kicker,
+  .prose,
+  .prose h2,
+  .prose h3,
+  .prose p,
+  .prose .tile,
+  .prose .tile h3,
+  .prose .tile p,
+  .prose .tile .num,
+  main.partnerships,
+  main.partnerships h2,
+  main.partnerships h3,
+  main.partnerships p,
+  main.partnerships li,
+  main.partnerships .kicker,
+  main.partnerships strong,
+  .partnership-subtitle,
+  .partnership-heading .section-intro,
+  .partnership-copy p,
+  .partnership-card,
+  .partnership-card h3,
+  .partnership-card p,
+  .bring-item h3,
+  .bring-item p,
+  .business-item h3,
+  .business-item p,
+  .principle-title,
+  .principle-desc,
+  .principles strong,
+  .principles span,
+  .phase-marker,
+  .phase-title,
+  .phase-content,
+  .phase-content h3,
+  .phase-content li,
+  .phase-activities-label,
+  .phase-outcome,
+  .engagement-options h3,
+  .engagement-options p,
+  .engagement-options li,
+  .partnership-contact > p,
+  .partnership-contact > h2,
+  .partnership-contact > .kicker {
+    color: #f0e8dc !important;
   }
 
   .pagehead .kicker,
-  main.partnerships .kicker {
-    color: var(--soft, #c4b8a8);
-  }
-  .pagehead h1,
-  .pagehead p,
-  .prose h2,
-  .prose p,
-  main.partnerships h2,
-  main.partnerships h3,
-  main.partnerships p {
-    color: var(--ink, #f0e8dc);
-  }
-  .pagehead p,
+  main.partnerships .kicker,
   .partnership-subtitle,
-  .partnership-heading .section-intro,
   .partnership-copy p,
   .partnership-card p,
   .bring-item p,
@@ -520,62 +577,43 @@ main.partnerships .kicker {
   .principles span,
   .phase-content,
   .phase-content li,
+  .phase-outcome,
   .engagement-options p,
   .engagement-options li,
-  .partnership-contact > p {
-    color: var(--soft, #c4b8a8) !important;
+  .partnership-contact > p,
+  .prose .tile p {
+    color: #d4c8b8 !important;
   }
 
-  .house-feature,
-  .partnership-card-panel,
-  .business-section {
-    background: linear-gradient(180deg, #2a2420 0%, #231e1a 100%) !important;
-    border-color: var(--about-rule) !important;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-  }
-
-  .prose .tile,
-  .roadmap-phase,
-  .contact-signoff {
-    background: #2a2420 !important;
-    border-color: var(--about-rule) !important;
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
-    color: var(--ink, #f0e8dc);
-  }
-  .prose .tile h3,
   .prose .tile .num,
-  .phase-title,
-  .principle-title,
-  .principles strong,
-  .contact-signoff .contact-label,
-  .contact-signoff .contact-line strong {
-    color: var(--ink, #f0e8dc) !important;
-  }
-  .prose .tile p,
   .phase-marker,
-  .phase-outcome,
-  .contact-signoff .contact-line {
-    color: var(--soft, #c4b8a8) !important;
+  .phase-activities-label,
+  .partnership-icon,
+  main.partnerships .kicker {
+    color: #d4b87a !important;
   }
-  .phase-activities-label {
-    color: var(--sun, #d4b87a) !important;
-  }
-  .partnership-icon {
-    color: var(--flame, #c9a06a);
-  }
+
   .partnership-card,
   .bring-item,
   .business-item,
   .principles li,
   .principle-item,
-  main.partnerships > section {
-    border-color: var(--about-rule);
+  main.partnerships > section,
+  .engagement-options {
+    border-color: var(--about-rule) !important;
   }
+
+  main.partnerships a,
+  .prose a,
+  .contact-signoff a {
+    color: #e0c88a !important;
+  }
+
+  /* Button: dark label on gold stays readable */
   .partnership-contact-button,
-  .btn-glow {
-    color: #1c1916;
-  }
-  a {
-    color: var(--flame, #c9a06a);
+  main.partnerships .btn-glow {
+    background: #d4b87a !important;
+    color: #1c1916 !important;
+    border-color: #d4b87a !important;
   }
 }

@@ -488,3 +488,94 @@ main.partnerships .kicker {
   .partnership-card-panel,
   .business-section { padding: 1.15rem 1rem !important; }
 }
+
+
+/* Dark mode — readable panels and text */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --about-rule: rgba(201, 160, 106, 0.28);
+  }
+
+  .pagehead .kicker,
+  main.partnerships .kicker {
+    color: var(--soft, #c4b8a8);
+  }
+  .pagehead h1,
+  .pagehead p,
+  .prose h2,
+  .prose p,
+  main.partnerships h2,
+  main.partnerships h3,
+  main.partnerships p {
+    color: var(--ink, #f0e8dc);
+  }
+  .pagehead p,
+  .partnership-subtitle,
+  .partnership-heading .section-intro,
+  .partnership-copy p,
+  .partnership-card p,
+  .bring-item p,
+  .business-item p,
+  .principle-desc,
+  .principles span,
+  .phase-content,
+  .phase-content li,
+  .engagement-options p,
+  .engagement-options li,
+  .partnership-contact > p {
+    color: var(--soft, #c4b8a8) !important;
+  }
+
+  .house-feature,
+  .partnership-card-panel,
+  .business-section {
+    background: linear-gradient(180deg, #2a2420 0%, #231e1a 100%) !important;
+    border-color: var(--about-rule) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  }
+
+  .prose .tile,
+  .roadmap-phase,
+  .contact-signoff {
+    background: #2a2420 !important;
+    border-color: var(--about-rule) !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+    color: var(--ink, #f0e8dc);
+  }
+  .prose .tile h3,
+  .prose .tile .num,
+  .phase-title,
+  .principle-title,
+  .principles strong,
+  .contact-signoff .contact-label,
+  .contact-signoff .contact-line strong {
+    color: var(--ink, #f0e8dc) !important;
+  }
+  .prose .tile p,
+  .phase-marker,
+  .phase-outcome,
+  .contact-signoff .contact-line {
+    color: var(--soft, #c4b8a8) !important;
+  }
+  .phase-activities-label {
+    color: var(--sun, #d4b87a) !important;
+  }
+  .partnership-icon {
+    color: var(--flame, #c9a06a);
+  }
+  .partnership-card,
+  .bring-item,
+  .business-item,
+  .principles li,
+  .principle-item,
+  main.partnerships > section {
+    border-color: var(--about-rule);
+  }
+  .partnership-contact-button,
+  .btn-glow {
+    color: #1c1916;
+  }
+  a {
+    color: var(--flame, #c9a06a);
+  }
+}

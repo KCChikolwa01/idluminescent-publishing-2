@@ -27,6 +27,36 @@
     margin: 0 auto;
     border-radius: 8px;
   }
+  /* Render discovered URLs in newsletter letters as clear, tappable buttons. */
+  #api-box .api-note .api-text a[href^="http"] {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    margin: 8px 4px 8px 0;
+    padding: 9px 16px;
+    border: 1px solid #5b3f2a;
+    border-radius: 999px;
+    background: #5b3f2a;
+    color: #f6f1e6 !important;
+    font: 700 13px/1.35 Inter, system-ui, sans-serif;
+    text-decoration: none !important;
+    overflow-wrap: anywhere;
+    transition: background .15s ease, border-color .15s ease;
+  }
+  #api-box .api-note .api-text a[href^="http"]::after {
+    content: "Open link →";
+  }
+  #api-box .api-note .api-text a[href*="/notes/"]::after { content: "Read the note →"; }
+  #api-box .api-note .api-text a[href*="/articles/"]::after { content: "Read the article →"; }
+  #api-box .api-note .api-text a[href*="/books/"]::after { content: "View the book →"; }
+  #api-box .api-note .api-text a[href^="http"]:hover {
+    background: #46301f;
+    border-color: #46301f;
+  }
+  #api-box .api-note .api-text a[href^="http"]:focus-visible {
+    outline: 2px solid #c2a366;
+    outline-offset: 3px;
+  }
   @media (max-width: 600px) {
     #api-box .api-promo {
       grid-template-columns: minmax(0, 1fr);
@@ -48,7 +78,7 @@
       (s[er].q = s[er].q || []).push(arguments)
     }, s[er].l = 1 * new Date();
     s[er].on = function(event, callback) {
-      s[er].listeners = s[er].listeners || {};
+      s[er].listeners = s[er].listeners || [];
       s[er].listeners[event] = s[er].listeners[event] || [];
       s[er].listeners[event].push(callback);
     };

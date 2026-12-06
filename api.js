@@ -1,3 +1,4 @@
+```js
 /* ID Luminescent Publishing: public API connection (notes, articles, newsletter letters).
    API base: https://api.idluminescent.co.za/
    Public endpoints:
@@ -301,7 +302,20 @@
       + ".post-page ol.api-list-items,.api-body ol.api-list-items{list-style:decimal !important;display:block !important;margin:0 0 1em !important;padding-left:1.35em !important;gap:0 !important}"
       + ".post-page .api-list-items li,.api-body .api-list-items li{display:list-item !important;margin:0 0 .45em !important;font-size:19px;line-height:1.55}"
       + "@media(max-width:600px){.api-promo{grid-template-columns:1fr}.api-promo-cover{width:100%;height:220px}}"
-      + "a.api-letter-btn{display:inline-flex;align-items:center;max-width:100%;margin:6px 0 16px;text-decoration:none}";
+      + "a.api-letter-btn{display:inline-flex;align-items:center;max-width:100%;margin:6px 0 16px;text-decoration:none}"
+      + ".pub-credits{margin:2.75rem auto 0;padding:1.75rem 0 .5rem;max-width:68ch;border-top:1px solid var(--line,#c4b39a);color:var(--ink,#2b2622);font-size:.95rem;line-height:1.6}"
+      + ".pub-credits__block+.pub-credits__block{margin-top:1.5rem}"
+      + ".pub-credits__heading{margin:0 0 .75rem;font-family:Inter,Arial,sans-serif;font-weight:800;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--flame,#8a5a32)}"
+      + ".pub-credits__line{margin:0 0 .5rem;display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem}"
+      + ".pub-credits__line:last-child{margin-bottom:0}"
+      + ".pub-credits__label{color:var(--soft,#6b5e4e);font-style:italic;white-space:nowrap}"
+      + ".pub-credits__value{color:var(--ink,#2b2622)}"
+      + ".pub-credits__divider{border:0;border-top:1px solid var(--line,#c4b39a);margin:1.5rem 0;opacity:.8}"
+      + ".pub-credits__sponsor{display:inline-flex;align-items:center;gap:.55rem;text-decoration:none;color:inherit}"
+      + "a.pub-credits__sponsor:hover .pub-credits__sponsor-name{text-decoration:underline;text-underline-offset:2px}"
+      + ".pub-credits__logo{display:inline-block;height:2rem;width:auto;max-width:9rem;object-fit:contain;vertical-align:middle;background:#fff;border-radius:4px;padding:2px 4px}"
+      + ".pub-credits__sponsor-name{font-weight:800;color:var(--ink,#2b2622)}"
+      + "@media(max-width:600px){.pub-credits{margin-top:2rem;padding-top:1.25rem;font-size:.9rem}.pub-credits__line{flex-direction:column;gap:.15rem}.pub-credits__label{white-space:normal}.pub-credits__logo{height:1.75rem;max-width:7rem}}";
     document.head.appendChild(s);
   }
 
@@ -437,6 +451,71 @@
     }
     card.appendChild(copy);
     parent.appendChild(card);
+  }
+
+  /* ---------- Acknowledgements & Sponsorship (optional credits) ---------- */
+  function creditsHasText(v) { return typeof v === "string" && v.trim() !== ""; }
+  function creditsSponsorHas(s) { return !!s && (creditsHasText(s.company_name) || creditsHasText(s.logo_url)); }
+
+  function creditsSponsorNode(sp) {
+    var url = safeHttpUrl(sp.website_url);
+    var wrap = document.createElement(url ? "a" : "span");
+    wrap.className = "pub-credits__sponsor";
+    if (url) { wrap.href = url; wrap.target = "_blank"; wrap.rel = "noopener sponsored"; }
+    if (creditsHasText(sp.logo_url)) {
+      var img = document.createElement("img");
+      img.className = "pub-credits__logo";
+      img.src = sp.logo_url.trim();
+      img.alt = creditsHasText(sp.company_name) ? sp.company_name : "Sponsor";
+      img.loading = "lazy";
+      wrap.appendChild(img);
+    }
+    if (creditsHasText(sp.company_name)) wrap.appendChild(el("span", "pub-credits__sponsor-name", sp.company_name.trim()));
+    return wrap;
+  }
+
+  function creditsLine(label, valueNode) {
+    var p = el("p", "pub-credits__line");
+    p.appendChild(el("span", "pub-credits__label", label));
+    p.appendChild(valueNode);
+    return p;
+  }
+
+  /* Appends the credits block to a publication container. Renders nothing when
+     all four fields are empty. Headings appear only when populated; the divider
+     only when both blocks show; a sponsor line only when it has a name/logo. */
+  function appendAckSponsorship(parent, it) {
+    if (!parent || !it) return;
+    var ackMany = creditsHasText(it.ack_many_thanks) ? it.ack_many_thanks.trim() : "";
+    var ackAnd = creditsHasText(it.ack_and_thanks) ? it.ack_and_thanks.trim() : "";
+    var primary = creditsSponsorHas(it.sponsor_primary) ? it.sponsor_primary : null;
+    var secondary = creditsSponsorHas(it.sponsor_secondary) ? it.sponsor_secondary : null;
+    var showAck = !!(ackMany || ackAnd);
+    var showSponsor = !!(primary || secondary);
+    if (!showAck && !showSponsor) return;
+
+    var section = el("section", "pub-credits");
+    section.setAttribute("aria-label", "Acknowledgements and sponsorship");
+
+    if (showAck) {
+      var ack = el("div", "pub-credits__block pub-credits__ack");
+      ack.appendChild(el("h2", "pub-credits__heading", "Acknowledgements"));
+      if (ackMany) ack.appendChild(creditsLine("Many thanks to", el("span", "pub-credits__value", ackMany)));
+      if (ackAnd) ack.appendChild(creditsLine("And thanks to", el("span", "pub-credits__value", ackAnd)));
+      section.appendChild(ack);
+    }
+
+    if (showAck && showSponsor) section.appendChild(el("hr", "pub-credits__divider"));
+
+    if (showSponsor) {
+      var sp = el("div", "pub-credits__block pub-credits__sponsorship");
+      sp.appendChild(el("h2", "pub-credits__heading", "Sponsorship"));
+      if (primary) sp.appendChild(creditsLine("Sponsored by", creditsSponsorNode(primary)));
+      if (secondary) sp.appendChild(creditsLine("And by", creditsSponsorNode(secondary)));
+      section.appendChild(sp);
+    }
+
+    parent.appendChild(section);
   }
 
   function shortExcerpt(it) {
@@ -773,6 +852,7 @@
       addShareButton(box, it, noteShareUrl(it));
       appendPlaced(box, it.content || "", placementList(it));
       appendPromo(box, it.book_promo);
+      appendAckSponsorship(box, it);
       try {
         setCanonical(noteShareUrl(it));
         document.title = String(it.title || "Note") + " — ID Luminescent Publishing";
@@ -913,6 +993,7 @@
       addShareButton(box, it, articleShareUrl(it));
       appendPlaced(box, it.content || "", placementList(it).slice(0, 2));
       appendPromo(box, it.book_promo);
+      appendAckSponsorship(box, it);
       appendArticleSignup(box);
       try {
         setCanonical(articleShareUrl(it));
@@ -974,6 +1055,7 @@
       var letter = String(it.content || it.excerpt || "").trim();
       appendPlaced(art, letter, placementList(it).slice(0, 1));
       appendPromo(art, it.book_promo);
+      appendAckSponsorship(art, it);
       box.appendChild(art);
     });
   }
@@ -1089,3 +1171,4 @@
   else if (mode === "reflections") initReflections(box);
   else if (mode === "home") initHome(box);
 })();
+```

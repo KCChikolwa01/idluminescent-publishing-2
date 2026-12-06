@@ -4,7 +4,7 @@
   if (window.__lumine) return;
   window.__lumine = true;
 
-  var WELCOME = "Hello, I'm Lumine, the digital assistant of ID Luminescent Publishing. I'm here to help you explore our publications, discover ideas and engage with the perspectives we share. What would you like to explore with us today?";
+var WELCOME = "Hello. What would you like to explore?";
   var STORE = "lumine-chat-v1";
 
   function loadHistory() {

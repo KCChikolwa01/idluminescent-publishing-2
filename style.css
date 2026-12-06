@@ -771,3 +771,47 @@ a { color: inherit; }
 @media (max-width: 480px) {
   .book-formats { grid-template-columns: 1fr; }
 }
+/* Newsletter – Turn raw URL links into clean buttons */
+
+.api-note a[href*="idluminescent.co.za"] {
+  display: inline-block;
+  background: #5b3f2a;
+  color: #f6f1e6 !important;
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none !important;
+  margin: 10px 0 6px;
+  line-height: 1.3;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.api-note a[href*="idluminescent.co.za"]:hover {
+  background: #4a3322;
+  transform: translateY(-1px);
+}
+
+/* Hide the long URL and show a clean label */
+.api-note a[href*="idluminescent.co.za"] {
+  font-size: 0;
+}
+
+.api-note a[href*="idluminescent.co.za"]::after {
+  content: "Read →";
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Specific labels */
+.api-note a[href*="/notes/"]::after {
+  content: "Read the Note →";
+}
+
+.api-note a[href*="/articles/"]::after {
+  content: "Read the Article →";
+}
+
+.api-note a[href*="/books/"]::after {
+  content: "Read the Book →";
+}

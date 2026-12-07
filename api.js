@@ -164,15 +164,13 @@
       var cta = line.match(/^[\"“']?((?:Read|Listen|Open|View)[^\"“”']{0,48})[\"”']?\s*\((.+?)\s+(https?:\/\/\S+?)\)?\s*$/i);
       if (cta) {
         var href = cta[3].replace(/[)\].,;:]+$/, "");
-        var button = document.createElement("a");
-        button.className = "btn btn-glow btn-sm api-letter-btn";
-        button.href = href;
-        button.textContent = cta[1].trim() + " — " + cta[2].trim();
-        if (href.indexOf("idluminescent.co.za") === -1) {
-          button.target = "_blank";
-          button.rel = "noopener noreferrer";
-        }
-        parent.appendChild(button);
+        parent.appendChild(letterButton(href, cta[1].trim() + " — " + cta[2].trim()));
+        continue;
+      }
+      var onlyUrl = line.match(/^(https?:\/\/\S+)$/);
+      if (onlyUrl) {
+        var bare = onlyUrl[1].replace(/[)\].,;:]+$/, "");
+        parent.appendChild(letterButton(bare, buttonLabel(bare)));
         continue;
       }
       if (isBullet(line) || isNumbered(line)) {
@@ -211,6 +209,29 @@
       linkify(p, line);
       parent.appendChild(p);
     }
+  }
+
+  function buttonLabel(href) {
+    var path = "";
+    try { path = new URL(href).pathname.toLowerCase(); } catch (e) { path = ""; }
+    if (path.indexOf("/notes/") !== -1) return "Read the note";
+    if (path.indexOf("/articles/") !== -1) return "Read the article";
+    if (path.indexOf("/books/") !== -1) return "View the book";
+    if (path.indexOf("/newsletter") !== -1) return "Read the letter";
+    if (href.indexOf("idluminescent.co.za") !== -1) return "Open on the website";
+    try { return "Open " + new URL(href).hostname.replace(/^www\./, ""); } catch (e2) { return "Open link"; }
+  }
+
+  function letterButton(href, label) {
+    var button = document.createElement("a");
+    button.className = "btn btn-glow btn-sm api-letter-btn";
+    button.href = href;
+    button.textContent = label;
+    if (href.indexOf("idluminescent.co.za") === -1) {
+      button.target = "_blank";
+      button.rel = "noopener noreferrer";
+    }
+    return button;
   }
 
   function dedupe(items, kind) {
@@ -301,7 +322,15 @@
       + ".post-page ol.api-list-items,.api-body ol.api-list-items{list-style:decimal !important;display:block !important;margin:0 0 1em !important;padding-left:1.35em !important;gap:0 !important}"
       + ".post-page .api-list-items li,.api-body .api-list-items li{display:list-item !important;margin:0 0 .45em !important;font-size:19px;line-height:1.55}"
       + "@media(max-width:600px){.api-promo{grid-template-columns:1fr}.api-promo-cover{width:100%;height:220px}}"
-      + "a.api-letter-btn{display:inline-flex;align-items:center;max-width:100%;margin:6px 0 16px;text-decoration:none}";
+      + "a.api-letter-btn{display:inline-flex;align-items:center;max-width:100%;margin:6px 0 16px;text-decoration:none}"
+      + ".api-close{margin:28px 0 8px;padding-top:18px;border-top:1px solid var(--line,#c4b39a)}"
+      + ".api-ack p{margin:0 0 8px;font-size:16px;line-height:1.45;color:var(--soft,#6b5e4e)}"
+      + ".api-ack strong{color:var(--ink,#2b2622);font-weight:800}"
+      + ".api-sponsors{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}"
+      + ".api-sponsor{display:flex;align-items:center;gap:10px;min-width:180px;max-width:100%;padding:10px 12px;border:1px solid var(--line,#c4b39a);border-radius:14px;background:#fffdf8;text-decoration:none;color:inherit}"
+      + ".api-sponsor img{width:42px;height:42px;object-fit:contain;border-radius:8px;background:#fff}"
+      + ".api-sponsor small{display:block;font-family:Inter,Arial,sans-serif;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:#8a5a2b}"
+      + ".api-sponsor b{display:block;font-size:15px;line-height:1.25}";
     document.head.appendChild(s);
   }
 
@@ -405,6 +434,74 @@
     positioned.filter(function (pic) { return Number(pic.after) > paras.length; }).forEach(function (pic) {
       parent.appendChild(makeFigure(pic));
     });
+  }
+
+  function appendClose(parent, it) {
+    var many = String(it.ack_many_thanks || "").trim();
+    var also = String(it.ack_and_thanks || "").trim();
+    var primary = sponsorOf(it.sponsor_primary);
+    var extra = sponsorOf(it.sponsor_secondary);
+    if (extra && primary && extra.name === primary.name) extra = null;
+    if (!many && !also && !primary && !extra) return;
+    var box = el("aside", "api-close");
+    if (many || also) {
+      var ack = el("div", "api-ack");
+      if (many) {
+        var line = el("p");
+        line.appendChild(el("strong", null, "Many thanks to "));
+        line.appendChild(document.createTextNode(many));
+        ack.appendChild(line);
+      }
+      if (also) {
+        var line2 = el("p");
+        line2.appendChild(el("strong", null, "And thanks to "));
+        line2.appendChild(document.createTextNode(also));
+        ack.appendChild(line2);
+      }
+      box.appendChild(ack);
+    }
+    if (primary || extra) {
+      var row = el("div", "api-sponsors");
+      if (primary) row.appendChild(sponsorChip(primary, "Sponsored by"));
+      if (extra) row.appendChild(sponsorChip(extra, primary ? "And by" : "Sponsored by"));
+      box.appendChild(row);
+    }
+    parent.appendChild(box);
+  }
+
+  function sponsorOf(value) {
+    if (!value || typeof value !== "object") return null;
+    var name = String(value.company_name || value.name || "").trim();
+    if (!name) return null;
+    return {
+      name: name,
+      logo: safeHttpUrl(value.logo_url || value.logo || ""),
+      url: safeHttpUrl(value.website_url || value.url || "")
+    };
+  }
+
+  function sponsorChip(sponsor, label) {
+    var node = sponsor.url ? document.createElement("a") : el("div");
+    node.className = "api-sponsor";
+    if (sponsor.url) {
+      node.href = sponsor.url;
+      if (sponsor.url.indexOf("idluminescent.co.za") === -1) {
+        node.target = "_blank";
+        node.rel = "noopener noreferrer";
+      }
+    }
+    if (sponsor.logo) {
+      var img = document.createElement("img");
+      img.src = sponsor.logo;
+      img.alt = "";
+      img.loading = "lazy";
+      node.appendChild(img);
+    }
+    var copy = el("span");
+    copy.appendChild(el("small", null, label));
+    copy.appendChild(el("b", null, sponsor.name));
+    node.appendChild(copy);
+    return node;
   }
 
   function appendPromo(parent, promo) {
@@ -773,6 +870,7 @@
       addShareButton(box, it, noteShareUrl(it));
       appendPlaced(box, it.content || "", placementList(it));
       appendPromo(box, it.book_promo);
+      appendClose(box, it);
       try {
         setCanonical(noteShareUrl(it));
         document.title = String(it.title || "Note") + " — ID Luminescent Publishing";
@@ -913,6 +1011,7 @@
       addShareButton(box, it, articleShareUrl(it));
       appendPlaced(box, it.content || "", placementList(it).slice(0, 2));
       appendPromo(box, it.book_promo);
+      appendClose(box, it);
       appendArticleSignup(box);
       try {
         setCanonical(articleShareUrl(it));
@@ -974,6 +1073,7 @@
       var letter = String(it.content || it.excerpt || "").trim();
       appendPlaced(art, letter, placementList(it).slice(0, 1));
       appendPromo(art, it.book_promo);
+      appendClose(art, it);
       box.appendChild(art);
     });
   }

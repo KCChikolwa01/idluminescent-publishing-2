@@ -14,9 +14,13 @@
 <link rel="stylesheet" href="/home-fixes.css">
 <style>
 .partner{max-width:720px}
-.partner img{max-width:220px;max-height:88px;width:auto;object-fit:contain;margin:0 0 18px}
+.partner img{display:block;width:auto;max-width:min(240px,100%);height:auto;max-height:96px;object-fit:contain;margin:0 0 18px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .partner .pkg{font-family:var(--sans);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--flame)}
-.partner p{font-size:19px;line-height:1.55}
+.partner p{font-size:19px;line-height:1.55;color:var(--ink)}
+@media (prefers-color-scheme:dark){
+  .partner .pkg{color:#d4b87a}
+  .partner p{color:#f0e8dc}
+}
 </style>
 </head>
 <body>

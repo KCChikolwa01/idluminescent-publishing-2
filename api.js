@@ -330,7 +330,8 @@
       + ".api-sponsor{display:flex;align-items:center;gap:10px;min-width:180px;max-width:100%;padding:10px 12px;border:1px solid var(--line,#c4b39a);border-radius:14px;background:#fffdf8;text-decoration:none;color:inherit}"
       + ".api-sponsor img{width:42px;height:42px;object-fit:contain;border-radius:8px;background:#fff}"
       + ".api-sponsor small{display:block;font-family:Inter,Arial,sans-serif;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:#8a5a2b}"
-      + ".api-sponsor b{display:block;font-size:15px;line-height:1.25}";
+      + ".api-sponsor b{display:block;font-size:15px;line-height:1.25}"
+      + "@media (prefers-color-scheme: dark){.api-close{border-top-color:#3d342c}.api-sponsor{background:#2a2420;border-color:#5a4a38;color:#f0e8dc}.api-sponsor small{color:#d4b87a}.api-sponsor b{color:#f0e8dc}.api-sponsor img{background:#1c1916}}";
     document.head.appendChild(s);
   }
 

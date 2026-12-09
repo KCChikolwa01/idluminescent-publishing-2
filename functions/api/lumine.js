@@ -95,8 +95,52 @@ function normalizeItem(item, type) {
   };
 }
 
+function normalizeBook(book) {
+  var title = String(book.title || "").trim();
+  var slug = String(book.slug || "").trim();
+  var series = String(book.series_name || "").trim();
+  var position = book.series_position;
+  var description = String(book.description || "").trim();
+  var blurb = series ? (series + " series" + (position ? ", book " + position : "") + ".") : "";
+  return {
+    type: "book",
+    title: title,
+    slug: slug,
+    excerpt: description,
+    content: [blurb, description].filter(Boolean).join(" "),
+    url: slug ? SITE + "/books/" + encodeURIComponent(slug) + "/" : SITE + "/books/"
+  };
+}
+
+/* Books are not exposed by the public API today. Try it first so the catalogue
+   picks them up automatically if an endpoint is added, otherwise fall back to
+   the static book list the site already ships. */
+async function fetchBooks() {
+  try {
+    var response = await fetch(API + "books", { cf: { cacheTtl: 3600 } });
+    if (response.ok) {
+      var data = await response.json();
+      var items = data && Array.isArray(data.items) ? data.items
+        : Array.isArray(data) ? data
+        : [];
+      var books = items.filter(function (b) {
+        return b && String(b.status || "published").toLowerCase() === "published" && String(b.title || "").trim();
+      });
+      if (books.length) return books;
+    }
+  } catch (e) { /* fall through to the static list */ }
+  return BOOKS.map(function (b) {
+    return {
+      title: b[0],
+      slug: String(b[2] || "").replace(/^\/books\//, "").replace(/\/$/, ""),
+      description: b[1],
+      status: "published"
+    };
+  });
+}
+
 async function loadCatalogue() {
-  var cacheKey = new Request("https://lumine-catalogue.local/v2");
+  var cacheKey = new Request("https://lumine-catalogue.local/v3");
   try {
     var hit = await caches.default.match(cacheKey);
     if (hit) {
@@ -108,19 +152,21 @@ async function loadCatalogue() {
   var results = await Promise.all([
     published("articles").catch(function () { return []; }),
     published("notes").catch(function () { return []; }),
-    published("reflections").catch(function () { return []; })
+    published("reflections").catch(function () { return []; }),
+    fetchBooks().catch(function () { return []; })
   ]);
 
   var items = [];
   results[0].forEach(function (row) { items.push(normalizeItem(row, "article")); });
   results[1].forEach(function (row) { items.push(normalizeItem(row, "note")); });
   results[2].forEach(function (row) { items.push(normalizeItem(row, "newsletter")); });
+  results[3].forEach(function (row) { items.push(normalizeBook(row)); });
 
   try {
     await caches.default.put(
       cacheKey,
       new Response(JSON.stringify({ items: items }), {
-        headers: { "content-type": "application/json", "cache-control": "max-age=300" }
+        headers: { "content-type": "application/json", "cache-control": "max-age=3600" }
       })
     );
   } catch (e) { /* ignore cache write */ }
@@ -222,6 +268,191 @@ function newestNoteAnswer(found) {
     "Published: " + formatDate(found.time) + "."
   ];
   lines.push(link ? "Read it: " + link : "A direct reading link isn't available for this note yet.");
+  return lines.join("\n");
+}
+
+/* ── Newest-article retrieval ─────────────────────────────────────────────
+   Reads the published article records (title, dates, slug, content) from the
+   public API, picks the newest by publication date, and can explain what it
+   is about from its own text. Relevance ranking is never used to decide. */
+
+var ARTICLES_FEED = API + "articles";
+/* The site's own frontend (public/api.js articleHref) builds article links
+   as /articles/<slug>/ and declares them canonical. */
+var ARTICLE_READ_BASE = SITE + "/articles/";
+
+function isNewestArticleQuestion(text) {
+  var t = String(text || "").toLowerCase();
+  if (!/\barticles?\b/.test(t)) return false;
+  if (/\b(newsletters?|letters?|notes?|books?)\b/.test(t)) return false;
+  return /\b(newest|latest|most recent|last|recent)\b/.test(t);
+}
+
+/* True when the visitor also wants to know what the article is about. */
+function wantsArticleContent(text) {
+  var t = String(text || "").toLowerCase();
+  return /\b(about|summar\w*|explain|describe|cover\w*|discuss\w*|topic|subject|what is it|what's it|whats it|mean\w*)\b/.test(t);
+}
+
+async function fetchPublishedArticles() {
+  var response = await fetch(ARTICLES_FEED, { cf: { cacheTtl: 0 } });
+  if (!response.ok) throw new Error("articles feed returned " + response.status);
+  var data = await response.json();
+  var items = data && Array.isArray(data.items) ? data.items
+    : Array.isArray(data) ? data
+    : data && Array.isArray(data.results) ? data.results
+    : [];
+  return items.filter(function (item) {
+    return item && typeof item === "object" &&
+      String(item.status || "published").toLowerCase() === "published" &&
+      String(item.title || "").trim();
+  });
+}
+
+/* Newest first by published_at, falling back to created_at.
+   Ties broken by the higher id. Articles with no usable date are skipped. */
+function newestArticle(articles) {
+  var best = null;
+  articles.forEach(function (article) {
+    var time = itemTime(article);
+    if (time === null) return;
+    if (!best || time > best.time ||
+        (time === best.time && Number(article.id || 0) > Number(best.article.id || 0))) {
+      best = { article: article, time: time };
+    }
+  });
+  return best;
+}
+
+function articleLink(article) {
+  var slug = String((article && article.slug) || "").trim();
+  return slug ? ARTICLE_READ_BASE + encodeURIComponent(slug) + "/" : "";
+}
+
+/* Explains the article from its own published text: the excerpt when it is
+   substantial, otherwise the opening sentences of the body. Never invented. */
+function articleSummary(article) {
+  var excerpt = String((article && article.excerpt) || "").replace(/\s+/g, " ").trim();
+  var body = String((article && article.content) || "").replace(/\s+/g, " ").trim();
+  if (excerpt.length >= 60) return clip(excerpt, 420);
+  if (!body) return excerpt ? clip(excerpt, 420) : "";
+  var sentences = body.match(/[^.!?]+[.!?]+/g) || [];
+  var out = "";
+  for (var i = 0; i < sentences.length && out.length < 300; i++) {
+    out += sentences[i].trim() + " ";
+  }
+  return clip(out.trim() || body, 420);
+}
+
+function newestArticleAnswer(found, withContent) {
+  if (!found) {
+    return "I can't verify which article is newest right now. The public articles feed " +
+      "returned no published articles with a usable publication date, so I won't guess. " +
+      "You can check the articles index directly: " + SITE + "/articles/";
+  }
+  var title = String(found.article.title).trim();
+  var link = articleLink(found.article);
+  var lines = [
+    'The newest article is "' + title + '".',
+    "Published: " + formatDate(found.time) + "."
+  ];
+  lines.push(link ? "Read it: " + link : "A direct reading link isn't available for this article yet.");
+  if (withContent) {
+    var summary = articleSummary(found.article);
+    if (summary) {
+      lines.push("");
+      lines.push("What it's about: " + summary);
+    }
+  }
+  return lines.join("\n");
+}
+
+/* ── External research ────────────────────────────────────────────────────
+   Real web search plus page retrieval. Requires WEB_SEARCH_API_KEY (Brave
+   Search API) in the Pages project environment. Without it nothing is
+   retrieved and the answer must say so rather than imply a search happened. */
+
+function wantsExternalResearch(text) {
+  var t = String(text || "").toLowerCase();
+  return /\b(compare|comparison|versus|vs\.?|external|other (authors?|sources?|sites?|websites?|writers?)|elsewhere|online|on the web|research|what do others|according to)\b/.test(t);
+}
+
+function htmlToText(html) {
+  return String(html || "")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function fetchWebPage(url) {
+  var response = await fetch(url, {
+    headers: { accept: "text/html,application/xhtml+xml" },
+    cf: { cacheTtl: 600 }
+  });
+  if (!response.ok) return "";
+  var html = await response.text();
+  return clip(htmlToText(html), 1800);
+}
+
+async function webResearch(question, env) {
+  var key = env && env.WEB_SEARCH_API_KEY;
+  if (!key) return { ok: false, reason: "no-key", results: [] };
+  try {
+    var url = "https://api.search.brave.com/res/v1/web/search?q=" +
+      encodeURIComponent(clip(question, 200)) + "&count=5";
+    var response = await fetch(url, {
+      headers: { accept: "application/json", "x-subscription-token": key }
+    });
+    if (!response.ok) return { ok: false, reason: "http-" + response.status, results: [] };
+    var data = await response.json();
+    var raw = (data && data.web && data.web.results) || [];
+    var results = [];
+    for (var i = 0; i < raw.length && results.length < 4; i++) {
+      var row = raw[i];
+      if (!row || !row.url) continue;
+      var page = "";
+      try { page = await fetchWebPage(row.url); } catch (e) { page = ""; }
+      results.push({
+        title: String(row.title || "").trim(),
+        url: row.url,
+        snippet: String(row.description || "").trim(),
+        text: page
+      });
+    }
+    return { ok: true, reason: "ok", results: results };
+  } catch (e) {
+    return { ok: false, reason: "error", results: [] };
+  }
+}
+
+function webBlock(web) {
+  if (!web || !web.ok) {
+    var why = !web ? "not attempted"
+      : web.reason === "no-key" ? "external search is not configured on this site"
+      : web.reason === "not-requested" ? "not requested for this question"
+      : "the external search service did not respond";
+    return [
+      "EXTERNAL RESEARCH: nothing retrieved (" + why + ").",
+      "Do not claim to have searched the web and do not cite external sources. Answer from the ID Luminescent material above and say plainly that external comparison is unavailable."
+    ].join("\n");
+  }
+  if (!web.results.length) {
+    return [
+      "EXTERNAL RESEARCH: the search ran but returned no usable results.",
+      "Do not invent external sources."
+    ].join("\n");
+  }
+  var lines = ["EXTERNAL RESEARCH (retrieved just now; cite each with its link):"];
+  web.results.forEach(function (r, i) {
+    lines.push((i + 1) + ". " + r.title +
+      "\n   URL: " + r.url +
+      "\n   Extract: " + (r.text || r.snippet || "(no page text retrieved)"));
+  });
   return lines.join("\n");
 }
 
@@ -413,12 +644,37 @@ export async function onRequest(context) {
     return json({ reply: newestNoteAnswer(newestNote(notes)) }, 200);
   }
 
+  /* Newest-article questions read the published article records, including
+     their content, and are answered before relevance search or the model. */
+  if (isNewestArticleQuestion(question)) {
+    var articles = null;
+    try {
+      articles = await fetchPublishedArticles();
+    } catch (e) {
+      articles = null;
+    }
+    if (!articles) {
+      return json({
+        reply: "I can't verify which article is newest right now — the public articles " +
+          "feed didn't respond. Please check the articles index directly: " + SITE + "/articles/"
+      }, 200);
+    }
+    return json({
+      reply: newestArticleAnswer(newestArticle(articles), wantsArticleContent(question))
+    }, 200);
+  }
+
   var hits = [];
   try {
     var catalogue = await loadCatalogue();
     hits = searchCatalogue(catalogue, question);
   } catch (e) {
     hits = [];
+  }
+
+  var web = { ok: false, reason: "not-requested", results: [] };
+  if (wantsExternalResearch(question) || hits.length < 2) {
+    web = await webResearch(question, context.env);
   }
 
   var prompt = [
@@ -432,6 +688,9 @@ STRICT RULES:
 - When mentioning a book, only use the title.
 - If you do not know something, say so simply. Do not guess.
 - Do not list every book unless the user asks for the full list.
+- Separate what ID Luminescent has published from what external sources say, and from your own synthesis. Never attribute an external idea to ID Luminescent, and never present your synthesis as the author's published teaching.
+- When external research is present, name agreements, differences and contradictions explicitly, and give the source links.
+- If retrieval returned nothing relevant, say so plainly instead of guessing.
 
 CURRENT BOOKS (use only this list):
 
@@ -456,7 +715,9 @@ Tone: Calm, thoughtful, clear and helpful. Keep answers short and useful.
 `,
     booksBlock(),
     "",
-    sourcesBlock(hits)
+    sourcesBlock(hits),
+    "",
+    webBlock(web)
   ].join("\n");
 
   var conversation = [{ role: "system", content: prompt }].concat(messages);

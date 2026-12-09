@@ -371,7 +371,47 @@ function newestArticleAnswer(found, withContent) {
    Real web search plus page retrieval. Requires WEB_SEARCH_API_KEY (Brave
    Search API) in the Pages project environment. Without it nothing is
    retrieved and the answer must say so rather than imply a search happened. */
+function isAboutFollowUp(text) {
+  var t = String(text || "").toLowerCase().replace(/['’]/g, "").replace(/[?!.]+$/g, "").trim();
+  if (!t || t.length > 60) return false;
+  return /^(whats about|what about|whats it about|what is it about|what is this about|whats this about|tell me more|explain|explain it|explain this|more about it|what does it say|what does it mean)$/.test(t);
+}
 
+function titleFromHistory(messages) {
+  for (var i = messages.length - 2; i >= 0; i--) {
+    var row = messages[i];
+    if (!row || row.role !== "assistant") continue;
+    var match = String(row.content || "").match(/"([^"]{3,140})"/);
+    if (match) return match[1];
+  }
+  return "";
+}
+
+function findByTitle(items, title) {
+  var want = String(title || "").toLowerCase().trim();
+  if (!want) return null;
+  for (var i = 0; i < items.length; i++) {
+    if (String(items[i].title || "").toLowerCase().trim() === want) return items[i];
+  }
+  return null;
+}
+
+function aboutText(item) {
+  var body = String((item && item.content) || "").replace(/\s+/g, " ").trim();
+  var excerpt = String((item && item.excerpt) || "").replace(/\s+/g, " ").trim();
+  if (body.length >= 80) return clip(body, 700);
+  return excerpt ? clip(excerpt, 500) : "";
+}
+
+function aboutFollowUpAnswer(item, kind) {
+  var title = String(item.title || "").trim();
+  var link = kind === "note" ? noteLink(item) : articleLink(item);
+  var summary = aboutText(item);
+  var lines = ['"' + title + '" is about this:'];
+  lines.push(summary || "The published text does not include a passage I can quote.");
+  if (link) lines.push("Read it: " + link);
+  return lines.join("\n");
+}
 function wantsExternalResearch(text) {
   var t = String(text || "").toLowerCase();
   return /\b(compare|comparison|versus|vs\.?|external|other (authors?|sources?|sites?|websites?|writers?)|elsewhere|online|on the web|research|what do others|according to)\b/.test(t);
@@ -663,6 +703,24 @@ export async function onRequest(context) {
       reply: newestArticleAnswer(newestArticle(articles), wantsArticleContent(question))
     }, 200);
   }
+
+  if (isAboutFollowUp(question)) {
+    var priorTitle = titleFromHistory(messages);
+    if (priorTitle) {
+      try {
+        var priorArticles = await fetchPublishedArticles();
+        var priorArticle = findByTitle(priorArticles, priorTitle);
+        if (priorArticle) return json({ reply: aboutFollowUpAnswer(priorArticle, "article") }, 200);
+      } catch (e) { /* fall through */ }
+      try {
+        var priorNotes = await fetchPublishedNotes();
+        var priorNote = findByTitle(priorNotes, priorTitle);
+        if (priorNote) return json({ reply: aboutFollowUpAnswer(priorNote, "note") }, 200);
+      } catch (e) { /* fall through */ }
+    }
+  }
+
+  var hits = [];
 
   var hits = [];
   try {

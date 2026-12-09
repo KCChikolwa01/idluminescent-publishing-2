@@ -1,4 +1,3 @@
-```js
 /* Lumine AI. Published catalogue comes from the existing public API.
    Full-text relevance search over all published articles, notes, and reflections.
    The browser never sees the Workers AI binding. */

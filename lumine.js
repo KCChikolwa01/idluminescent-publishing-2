@@ -149,7 +149,7 @@ var WELCOME = "Hello. What would you like to explore?";
       bubble.textContent += words[index];
       log.scrollTop = log.scrollHeight;
       index += 1;
-      window.setTimeout(step, 170);
+      window.setTimeout(step, 28);
     }
 
     step();
@@ -178,7 +178,7 @@ var WELCOME = "Hello. What would you like to explore?";
     saveHistory(history);
     busy = true;
     send.disabled = true;
-    status.textContent = "Thinking\u2026";
+    status.textContent = "Thinking…";
     fetch("/api/lumine", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },

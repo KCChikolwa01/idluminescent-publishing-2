@@ -1262,5 +1262,6 @@
   else if (mode === "article") initReader(box);
   else if (mode === "note") initNoteReader(box);
   else if (mode === "reflections") initReflections(box);
+  else if (mode === "letter") initLetterReader(box);
   else if (mode === "home") initHome(box);
 })();

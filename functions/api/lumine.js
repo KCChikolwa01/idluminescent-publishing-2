@@ -1,3 +1,4 @@
+```js
 /* Lumine AI. Published catalogue comes from the existing public API.
    Full-text relevance search over all published articles, notes, and reflections.
    The browser never sees the Workers AI binding. */
@@ -126,6 +127,103 @@ async function loadCatalogue() {
   } catch (e) { /* ignore cache write */ }
 
   return items;
+}
+
+/* ── Newest-note retrieval ────────────────────────────────────────────────
+   "Which note is newest?" is answered from the public notes feed only.
+   Newsletter letters, articles and relevance ranking are never consulted. */
+
+var NOTES_FEED = API + "notes";
+/* The site's own frontend (public/api.js noteHref) builds note links as
+   /notes/<slug>/ and declares them canonical. Switch this one constant to
+   SITE + "/notes/read/?slug=" if that route is ever retired. */
+var NOTE_READ_BASE = SITE + "/notes/";
+
+function isNewestNoteQuestion(text) {
+  var t = String(text || "").toLowerCase();
+  if (!/\bnotes?\b/.test(t)) return false;
+  if (/\b(newsletters?|letters?|articles?|books?)\b/.test(t)) return false;
+  return /\b(newest|latest|most recent|last|recent)\b/.test(t);
+}
+
+/* Accepts ISO 8601, D1/SQLite "YYYY-MM-DD HH:MM:SS" (UTC), or epoch ms. */
+function parseDate(value) {
+  if (value == null) return null;
+  if (typeof value === "number") return isFinite(value) ? value : null;
+  var s = String(value).trim();
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) s += "T00:00:00Z";
+  else if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?(\.\d+)?$/.test(s)) s = s.replace(" ", "T") + "Z";
+  var ms = Date.parse(s);
+  return isFinite(ms) ? ms : null;
+}
+
+/* published_at first, created_at as the fallback. */
+function itemTime(item) {
+  var publishedAt = parseDate(item && item.published_at);
+  if (publishedAt !== null) return publishedAt;
+  return parseDate(item && item.created_at);
+}
+
+async function fetchPublishedNotes() {
+  var response = await fetch(NOTES_FEED, { cf: { cacheTtl: 0 } });
+  if (!response.ok) throw new Error("notes feed returned " + response.status);
+  var data = await response.json();
+  var items = data && Array.isArray(data.items) ? data.items
+    : Array.isArray(data) ? data
+    : data && Array.isArray(data.results) ? data.results
+    : [];
+  return items.filter(function (item) {
+    return item && typeof item === "object" &&
+      String(item.status || "published").toLowerCase() === "published" &&
+      String(item.title || "").trim();
+  });
+}
+
+/* Newest first by published_at, falling back to created_at.
+   Ties broken by the higher id. Notes with no usable date are skipped. */
+function newestNote(notes) {
+  var best = null;
+  notes.forEach(function (note) {
+    var time = itemTime(note);
+    if (time === null) return;
+    if (!best || time > best.time ||
+        (time === best.time && Number(note.id || 0) > Number(best.note.id || 0))) {
+      best = { note: note, time: time };
+    }
+  });
+  return best;
+}
+
+function noteLink(note) {
+  var slug = String((note && note.slug) || "").trim();
+  return slug ? NOTE_READ_BASE + encodeURIComponent(slug) + "/" : "";
+}
+
+function formatDate(ms) {
+  try {
+    return new Date(ms).toLocaleDateString("en-GB", {
+      day: "numeric", month: "long", year: "numeric", timeZone: "UTC"
+    });
+  } catch (e) {
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+}
+
+function newestNoteAnswer(found) {
+  if (!found) {
+    return "I can't verify which note is newest right now. The public notes feed returned no " +
+      "published notes with a usable publication date, so I won't guess. You can check the " +
+      "notes index directly: " + SITE + "/notes/";
+  }
+  var title = String(found.note.title).trim();
+  var link = noteLink(found.note);
+  var lines = [
+    'The newest note is "' + title + '".',
+    "Published: " + formatDate(found.time) + "."
+  ];
+  lines.push(link ? "Read it: " + link : "A direct reading link isn't available for this note yet.");
+  return lines.join("\n");
 }
 
 function extractPassage(content, queryTokens, maxLen) {
@@ -297,6 +395,25 @@ export async function onRequest(context) {
   }
 
   var question = messages[messages.length - 1].content;
+
+  /* Newest-note questions are answered deterministically from the notes feed,
+     before any relevance search or model call. */
+  if (isNewestNoteQuestion(question)) {
+    var notes = null;
+    try {
+      notes = await fetchPublishedNotes();
+    } catch (e) {
+      notes = null;
+    }
+    if (!notes) {
+      return json({
+        reply: "I can't verify which note is newest right now — the public notes feed didn't " +
+          "respond. Please check the notes index directly: " + SITE + "/notes/"
+      }, 200);
+    }
+    return json({ reply: newestNoteAnswer(newestNote(notes)) }, 200);
+  }
+
   var hits = [];
   try {
     var catalogue = await loadCatalogue();
@@ -306,7 +423,7 @@ export async function onRequest(context) {
   }
 
   var prompt = [
-    You are Lumine, the digital assistant of ID Luminescent Publishing.
+    `You are Lumine, the digital assistant of ID Luminescent Publishing.
 
 Your role is to help visitors explore the books, notes, articles and ideas of KC Chikolwa in a clear, warm and concise way.
 
@@ -337,7 +454,7 @@ Self-Aware Soul Series:
 When someone asks about the newest, latest, or most recent book, mention A Worn Heart.
 
 Tone: Calm, thoughtful, clear and helpful. Keep answers short and useful.
-    "",
+`,
     booksBlock(),
     "",
     sourcesBlock(hits)
@@ -356,3 +473,4 @@ Tone: Calm, thoughtful, clear and helpful. Keep answers short and useful.
   if (!reply) return json({ error: "Lumine is not available just now." }, 503);
   return json({ reply: clip(reply, 1800) }, 200);
 }
+```

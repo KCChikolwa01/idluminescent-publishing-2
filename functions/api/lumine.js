@@ -472,4 +472,3 @@ Tone: Calm, thoughtful, clear and helpful. Keep answers short and useful.
   if (!reply) return json({ error: "Lumine is not available just now." }, 503);
   return json({ reply: clip(reply, 1800) }, 200);
 }
-```

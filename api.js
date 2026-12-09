@@ -1255,7 +1255,23 @@
       setStatus(box, "We could not load the latest writing just now.", true);
     });
   }
-
+function initReflections(box) {
+    setStatus(box, "Loading letters…", false);
+    fetchItems(ENDPOINTS.reflections).catch(function (err) {
+      var msg = String((err && (err.apiError || err.message)) || "").toLowerCase();
+      if (err && (err.status === 404 || msg.indexOf("unknown") !== -1)) return fetchItems(ENDPOINTS.newsletter);
+      throw err;
+    }).then(function (items) {
+      var more = dedupe(items, "reflections").sort(byNewest);
+      if (!more.length) {
+        setStatus(box, "No letters have been published yet. Check back soon.", false);
+        return;
+      }
+      renderReflections(box, more);
+    }).catch(function (err) {
+      setStatus(box, friendlyApiError(err, "reflections"), true);
+    });
+}
   ensureStyles();
   if (mode === "notes") initNotes(box);
   else if (mode === "articles") initArticles(box);

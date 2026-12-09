@@ -1061,39 +1061,113 @@
     parent.appendChild(box);
   }
 
+  function letterHref(it) {
+    var slug = String(it.slug || "").trim();
+    if (slug) return "/newsletter/" + encodeURIComponent(slug) + "/";
+    if (it.id != null) return "/newsletter/read/?id=" + encodeURIComponent(String(it.id));
+    return "";
+  }
+
+  function letterShareUrl(it) {
+    var path = letterHref(it);
+    if (!path) return "https://idluminescent.co.za/newsletter/";
+    return "https://idluminescent.co.za" + path;
+  }
+
   function renderReflections(box, items) {
     box.textContent = "";
     var head = el("p", "label", "Letters");
     box.appendChild(head);
     items.forEach(function (it) {
-      var art = el("article", "api-note");
-      art.appendChild(el("h3", null, it.title));
+      var href = letterHref(it);
+      var card = el("div", "post api-card-stack");
+      var body = el("div");
+      if (href) {
+        var titleLink = document.createElement("a");
+        titleLink.href = href;
+        titleLink.style.textDecoration = "none";
+        titleLink.style.color = "inherit";
+        titleLink.appendChild(el("h3", null, it.title));
+        body.appendChild(titleLink);
+      } else {
+        body.appendChild(el("h3", null, it.title));
+      }
+      var pics = imageList(it);
+      if (pics.length) {
+        var thumbWrap = document.createElement(href ? "a" : "div");
+        if (href) thumbWrap.href = href;
+        thumbWrap.className = "api-thumb";
+        var img = document.createElement("img");
+        img.src = pics[0];
+        img.alt = "";
+        img.loading = "lazy";
+        thumbWrap.appendChild(img);
+        body.appendChild(thumbWrap);
+      }
+      var ex = shortExcerpt(it);
+      if (ex) body.appendChild(el("p", null, ex));
       var meta = metaLine(it);
-      if (meta) art.appendChild(meta);
-      addListenButton(art, it);
-      var letter = String(it.content || it.excerpt || "").trim();
-      appendPlaced(art, letter, placementList(it).slice(0, 1));
-      appendPromo(art, it.book_promo);
-      appendClose(art, it);
-      box.appendChild(art);
+      if (meta) body.appendChild(meta);
+      if (href) {
+        var open = document.createElement("a");
+        open.href = href;
+        open.className = "btn btn-line btn-sm";
+        open.textContent = "Read letter";
+        body.appendChild(open);
+      }
+      addListenButton(body, it);
+      addShareButton(body, it, letterShareUrl(it));
+      card.appendChild(body);
+      box.appendChild(card);
     });
   }
 
-  function initReflections(box) {
-    setStatus(box, "Loading letters…", false);
-    fetchItems(ENDPOINTS.reflections).catch(function (err) {
-      var msg = String((err && (err.apiError || err.message)) || "").toLowerCase();
-      if (err && (err.status === 404 || msg.indexOf("unknown") !== -1)) return fetchItems(ENDPOINTS.newsletter);
-      throw err;
-    }).then(function (items) {
-      var more = dedupe(items, "reflections").sort(byNewest);
-      if (!more.length) {
-        setStatus(box, "No letters have been published yet. Check back soon.", false);
-        return;
-      }
-      renderReflections(box, more);
+  function initLetterReader(box) {
+    var params = new URLSearchParams(location.search || "");
+    var slug = params.get("slug") || "";
+    if (!slug) {
+      var parts = location.pathname.replace(/\/+$/, "").split("/");
+      if (parts[1] === "newsletter" && parts[2] && parts[2] !== "read") slug = decodeURIComponent(parts[2]);
+    }
+    var id = params.get("id") || "";
+    setStatus(box, "Loading the letter…", false);
+    fetchItems(ENDPOINTS.newsletter).then(function (items) {
+      var it = findItem(items, slug, id);
+      if (!it) throw new Error("Letter not found");
+      box.textContent = "";
+      var back = el("a", "crumb", "← Newsletter");
+      back.href = "/newsletter/";
+      box.appendChild(back);
+      box.appendChild(el("h1", null, it.title));
+      var ex = String(it.excerpt || "").trim();
+      if (ex) box.appendChild(el("p", "dek", ex));
+      var by = el("div", "byline");
+      var img = document.createElement("img");
+      img.src = "/brand/mark.jpg";
+      img.alt = "";
+      by.appendChild(img);
+      var who = el("div");
+      who.appendChild(el("b", null, "KC Chikolwa"));
+      var d = fmtDate(it.created_at || it.published_at);
+      if (d) who.appendChild(document.createTextNode(" · " + d));
+      by.appendChild(who);
+      box.appendChild(by);
+      addListenButton(box, it);
+      addShareButton(box, it, letterShareUrl(it));
+      appendPlaced(box, it.content || "", placementList(it).slice(0, 1));
+      appendPromo(box, it.book_promo);
+      appendClose(box, it);
+      try {
+        setCanonical(letterShareUrl(it));
+        document.title = String(it.title || "Letter") + " — ID Luminescent Publishing";
+      } catch (e) { /* ignore */ }
     }).catch(function (err) {
-      setStatus(box, friendlyApiError(err, "reflections"), true);
+      box.textContent = "";
+      var back = el("a", "crumb", "← Newsletter");
+      back.href = "/newsletter/";
+      box.appendChild(back);
+      box.appendChild(el("h1", null, "We could not load this letter"));
+      box.appendChild(el("p", "dek", friendlyApiError(err, "letters")));
     });
   }
 

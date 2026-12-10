@@ -43,7 +43,7 @@ var WELCOME = "Hello. What would you like to explore?";
     + ".lumine-msg{max-width:92%;padding:10px 12px;border-radius:14px;font:16px/1.45 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere}"
     + ".lumine-msg.assistant{align-self:flex-start;background:#fff;border:1px solid #e4d8c4}"
     + ".lumine-msg a{color:#8a5a2b;font-weight:700;text-decoration:underline}"
-    + ".lumine-msg.user a{color:#f6f1e6}"
+    + ".lumine-copy{align-self:flex-start;margin:-2px 0 4px 2px;padding:0;border:0;background:transparent;color:#8a5a2b;font:700 12px Inter,Arial,sans-serif;cursor:pointer}"
     + "#lumine-status{min-height:18px;padding:0 14px 6px;font:600 12px Inter,Arial,sans-serif;color:#8a5a2b}"
     + "#lumine-form{display:flex;gap:8px;padding:12px;border-top:1px solid #d9ccb4;background:#ede4d1}"
     + "#lumine-input{flex:1;border:1px solid #d9ccb4;border-radius:999px;padding:11px 14px;font:16px Inter,Arial,sans-serif;background:#fff;color:#2b2622}"

@@ -121,10 +121,35 @@ var WELCOME = "Hello. What would you like to explore?";
   document.body.appendChild(panel);
   document.body.appendChild(launch);
 
+  function writeMessage(node, text) {
+    node.textContent = "";
+    var str = String(text || "");
+    var re = /(https?:\/\/[^\s<>"']+|\/(?:books|notes|articles|newsletter|series)\/[^\s<>"']+)/g;
+    var last = 0, match;
+    while ((match = re.exec(str)) !== null) {
+      if (match.index > last) node.appendChild(document.createTextNode(str.slice(last, match.index)));
+      var raw = match[1];
+      var trail = "";
+      var end = raw.match(/[.,;:!?)\]]+$/);
+      if (end) { trail = end[0]; raw = raw.slice(0, -trail.length); }
+      var link = document.createElement("a");
+      link.href = raw;
+      link.textContent = raw.replace(/^https?:\/\/(?:www\.)?idluminescent\.co\.za/i, "") || raw;
+      if (/^https?:\/\//i.test(raw) && raw.indexOf("idluminescent.co.za") === -1) {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      }
+      node.appendChild(link);
+      if (trail) node.appendChild(document.createTextNode(trail));
+      last = match.index + match[1].length;
+    }
+    if (last < str.length) node.appendChild(document.createTextNode(str.slice(last)));
+  }
+
   function addBubble(role, text) {
     var bubble = document.createElement("div");
     bubble.className = "lumine-msg " + role;
-    bubble.textContent = text;
+    writeMessage(bubble, text);
     log.appendChild(bubble);
     log.scrollTop = log.scrollHeight;
     return bubble;
@@ -134,6 +159,25 @@ var WELCOME = "Hello. What would you like to explore?";
     var bubble = addBubble("assistant", "");
     var words = text.match(/\S+(?:\s+|$)/g) || [];
     var index = 0;
+
+    function step() {
+      if (index >= words.length) {
+        writeMessage(bubble, text);
+        history.push({ role: "assistant", content: text });
+        saveHistory(history);
+        busy = false;
+        send.disabled = false;
+        status.textContent = "";
+        return;
+      }
+      bubble.textContent += words[index];
+      log.scrollTop = log.scrollHeight;
+      index += 1;
+      window.setTimeout(step, 28);
+    }
+
+    step();
+  }
 
     function step() {
       if (index >= words.length) {

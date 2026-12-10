@@ -4,7 +4,7 @@
   if (window.__lumine) return;
   window.__lumine = true;
 
-var WELCOME = "Hello. What would you like to explore?";
+  var WELCOME = "Hello. What would you like to explore?";
   var STORE = "lumine-chat-v1";
 
   function loadHistory() {
@@ -43,6 +43,7 @@ var WELCOME = "Hello. What would you like to explore?";
     + ".lumine-msg{max-width:92%;padding:10px 12px;border-radius:14px;font:16px/1.45 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere}"
     + ".lumine-msg.assistant{align-self:flex-start;background:#fff;border:1px solid #e4d8c4}"
     + ".lumine-msg a{color:#8a5a2b;font-weight:700;text-decoration:underline}"
+    + ".lumine-msg.user a{color:#f6f1e6}"
     + ".lumine-copy{align-self:flex-start;margin:-2px 0 4px 2px;padding:0;border:0;background:transparent;color:#8a5a2b;font:700 12px Inter,Arial,sans-serif;cursor:pointer}"
     + "#lumine-status{min-height:18px;padding:0 14px 6px;font:600 12px Inter,Arial,sans-serif;color:#8a5a2b}"
     + "#lumine-form{display:flex;gap:8px;padding:12px;border-top:1px solid #d9ccb4;background:#ede4d1}"
@@ -50,7 +51,7 @@ var WELCOME = "Hello. What would you like to explore?";
     + "#lumine-send{border:0;border-radius:999px;padding:0 16px;background:#8a5a2b;color:#f6f1e6;font:800 14px Inter,Arial,sans-serif;cursor:pointer}"
     + "#lumine-send:disabled{opacity:.55;cursor:default}"
     + "@media (max-width:600px){#lumine-panel{right:8px;left:8px;bottom:78px;width:auto;height:min(70vh,560px)}#lumine-launch{right:12px;bottom:12px}}"
-    + "@media (prefers-color-scheme:dark){#lumine-panel{background:#241f1b;color:#f6f1e6;border-color:#4a4036}#lumine-form{background:#2c261f;border-color:#4a4036}#lumine-input{background:#1b1714;color:#f6f1e6;border-color:#4a4036}.lumine-msg.assistant{background:#322b24;border-color:#4a4036;color:#f6f1e6}}";
+    + "@media (prefers-color-scheme:dark){#lumine-panel{background:#241f1b;color:#f6f1e6;border-color:#4a4036}#lumine-form{background:#2c261f;border-color:#4a4036}#lumine-input{background:#1b1714;color:#f6f1e6;border-color:#4a4036}.lumine-msg.assistant{background:#322b24;border-color:#4a4036;color:#f6f1e6}.lumine-msg a,.lumine-copy{color:#d4b87a}}";
   document.head.appendChild(style);
 
   var launch = document.createElement("button");
@@ -152,20 +153,23 @@ var WELCOME = "Hello. What would you like to explore?";
       button.textContent = "Copied";
       window.setTimeout(function () { button.textContent = "Copy"; }, 1200);
     }
+    function fallback() {
+      var area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.left = "-999px";
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      area.remove();
+      done();
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done).catch(function () { done(); });
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
       return;
     }
-    var area = document.createElement("textarea");
-    area.value = text;
-    area.setAttribute("readonly", "");
-    area.style.position = "fixed";
-    area.style.left = "-999px";
-    document.body.appendChild(area);
-    area.select();
-    try { document.execCommand("copy"); } catch (e) {}
-    area.remove();
-    done();
+    fallback();
   }
 
   function copyButton(text) {
@@ -203,26 +207,6 @@ var WELCOME = "Hello. What would you like to explore?";
         status.textContent = "";
         return;
       }
-      bubble.textContent += words[index];
-      log.scrollTop = log.scrollHeight;
-      index += 1;
-      window.setTimeout(step, 28);
-    }
-
-    step();
-  }
-
-    function step() {
-      if (index >= words.length) {
-        bubble.textContent = text;
-        history.push({ role: "assistant", content: text });
-        saveHistory(history);
-        busy = false;
-        send.disabled = false;
-        status.textContent = "";
-        return;
-      }
-
       bubble.textContent += words[index];
       log.scrollTop = log.scrollHeight;
       index += 1;

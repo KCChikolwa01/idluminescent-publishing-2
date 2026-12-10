@@ -147,11 +147,42 @@ var WELCOME = "Hello. What would you like to explore?";
     if (last < str.length) node.appendChild(document.createTextNode(str.slice(last)));
   }
 
+  function copyText(text, button) {
+    function done() {
+      button.textContent = "Copied";
+      window.setTimeout(function () { button.textContent = "Copy"; }, 1200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () { done(); });
+      return;
+    }
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.left = "-999px";
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    area.remove();
+    done();
+  }
+
+  function copyButton(text) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "lumine-copy";
+    button.textContent = "Copy";
+    button.addEventListener("click", function () { copyText(text, button); });
+    return button;
+  }
+
   function addBubble(role, text) {
     var bubble = document.createElement("div");
     bubble.className = "lumine-msg " + role;
     writeMessage(bubble, text);
     log.appendChild(bubble);
+    if (role === "assistant" && text) log.appendChild(copyButton(text));
     log.scrollTop = log.scrollHeight;
     return bubble;
   }
@@ -164,6 +195,7 @@ var WELCOME = "Hello. What would you like to explore?";
     function step() {
       if (index >= words.length) {
         writeMessage(bubble, text);
+        log.insertBefore(copyButton(text), bubble.nextSibling);
         history.push({ role: "assistant", content: text });
         saveHistory(history);
         busy = false;

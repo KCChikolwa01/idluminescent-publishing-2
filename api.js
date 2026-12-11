@@ -164,13 +164,15 @@
       var cta = line.match(/^[\"“']?((?:Read|Listen|Open|View)[^\"“”']{0,48})[\"”']?\s*\((.+?)\s+(https?:\/\/\S+?)\)?\s*$/i);
       if (cta) {
         var href = cta[3].replace(/[)\].,;:]+$/, "");
-        parent.appendChild(letterButton(href, cta[1].trim() + " — " + cta[2].trim()));
-        continue;
-      }
-      var onlyUrl = line.match(/^(https?:\/\/\S+)$/);
-      if (onlyUrl) {
-        var bare = onlyUrl[1].replace(/[)\].,;:]+$/, "");
-        parent.appendChild(letterButton(bare, buttonLabel(bare)));
+        var button = document.createElement("a");
+        button.className = "btn btn-glow btn-sm api-letter-btn";
+        button.href = href;
+        button.textContent = cta[1].trim() + " — " + cta[2].trim();
+        if (href.indexOf("idluminescent.co.za") === -1) {
+          button.target = "_blank";
+          button.rel = "noopener noreferrer";
+        }
+        parent.appendChild(button);
         continue;
       }
       if (isBullet(line) || isNumbered(line)) {
@@ -209,29 +211,6 @@
       linkify(p, line);
       parent.appendChild(p);
     }
-  }
-
-  function buttonLabel(href) {
-    var path = "";
-    try { path = new URL(href).pathname.toLowerCase(); } catch (e) { path = ""; }
-    if (path.indexOf("/notes/") !== -1) return "Read the note";
-    if (path.indexOf("/articles/") !== -1) return "Read the article";
-    if (path.indexOf("/books/") !== -1) return "View the book";
-    if (path.indexOf("/newsletter") !== -1) return "Read the letter";
-    if (href.indexOf("idluminescent.co.za") !== -1) return "Open on the website";
-    try { return "Open " + new URL(href).hostname.replace(/^www\./, ""); } catch (e2) { return "Open link"; }
-  }
-
-  function letterButton(href, label) {
-    var button = document.createElement("a");
-    button.className = "btn btn-glow btn-sm api-letter-btn";
-    button.href = href;
-    button.textContent = label;
-    if (href.indexOf("idluminescent.co.za") === -1) {
-      button.target = "_blank";
-      button.rel = "noopener noreferrer";
-    }
-    return button;
   }
 
   function dedupe(items, kind) {
@@ -276,6 +255,20 @@
     return "We could not load additional " + kind + " just now. The content already on this page is still here — please try again in a little while.";
   }
 
+  // Card date: a real <time> element so the date is machine-readable.
+  // `prefix` lets the mixed homepage feed keep its "Note · / Article ·" tag.
+  function dateEl(it, prefix) {
+    var raw = it.created_at || it.published_at || "";
+    var label = fmtDate(raw);
+    if (!label) return null;
+    var t = document.createElement("time");
+    t.className = "date";
+    var d = new Date(raw);
+    if (!isNaN(d.getTime())) t.setAttribute("datetime", d.toISOString());
+    t.textContent = (prefix ? prefix + " \u00b7 " : "") + label;
+    return t;
+  }
+
   function metaLine(it) {
     var d = fmtDate(it.created_at || it.published_at);
     if (!d) return null;
@@ -298,11 +291,15 @@
       + ".api-promo p{margin:0 0 10px;color:#f6f1e6;font-size:16px;line-height:1.45}"
       + ".api-promo-kicker{font-family:Inter,Arial,sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:#e7c27a;margin:0 0 6px}"
       + ".api-promo a{display:inline-block;background:#f6f1e6;color:#2b2622;text-decoration:none;font-family:Inter,Arial,sans-serif;font-weight:800;font-size:14px;padding:8px 12px;border-radius:999px}"
-      + ".post.api-card-stack{display:block}"
+      + ".post.api-card-stack{display:flex;flex-direction:column;gap:10px}"
+      + ".post.api-card-stack > *{order:0 !important;grid-area:auto !important;float:none !important}"
       + ".post.api-card-stack > div{display:block}"
-      + ".post .api-card-sub{margin:0.25rem 0 0.75rem;color:var(--soft,#6b5e4e);font-size:16px;line-height:1.45}"
-      + ".post .api-thumb{border-radius:13px;overflow:hidden;background:#efe8da;min-height:120px;display:block;text-decoration:none;margin:12px 0 14px}"
-      + ".post .api-thumb img{width:100%;height:100%;object-fit:cover;aspect-ratio:1.618/1;display:block}"
+      + ".post .api-card-sub{margin:0;color:var(--soft,#6b5e4e);font-size:16px;line-height:1.45}"
+      + ".post.api-card-stack .date{display:block;margin:0;font-family:var(--sans,Inter,Arial,sans-serif);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--soft,#6b5e4e)}"
+      + ".post .api-thumb{border-radius:13px;overflow:hidden;background:#efe8da;display:block;text-decoration:none;margin:0;width:100%;aspect-ratio:16 / 9}"
+      + ".post .api-thumb img{width:100%;height:100%;object-fit:cover;aspect-ratio:16 / 9;display:block}"
+      + ".post.api-card-stack .api-thumb-fallback{display:flex;align-items:center;justify-content:center;height:auto;font-family:var(--sans,Inter,Arial,sans-serif);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#6b5e4e}"
+      + ".post.api-card-stack .api-read{align-self:flex-start;margin-top:0}"
       + ".api-share{appearance:none;font-family:var(--sans,Inter,Arial,sans-serif);font-size:13px;font-weight:800;color:var(--flame,#8a5a32);background:transparent;border:1px solid var(--line,#c4b39a);border-radius:999px;padding:7px 14px;margin-top:12px;cursor:pointer}"
       + ".api-share:hover{background:var(--wash,#f6f1e6)}"
       + ".post .btn{margin-top:10px}"
@@ -323,15 +320,19 @@
       + ".post-page .api-list-items li,.api-body .api-list-items li{display:list-item !important;margin:0 0 .45em !important;font-size:19px;line-height:1.55}"
       + "@media(max-width:600px){.api-promo{grid-template-columns:1fr}.api-promo-cover{width:100%;height:220px}}"
       + "a.api-letter-btn{display:inline-flex;align-items:center;max-width:100%;margin:6px 0 16px;text-decoration:none}"
-      + ".api-close{margin:28px 0 8px;padding-top:18px;border-top:1px solid var(--line,#c4b39a)}"
-      + ".api-ack p{margin:0 0 8px;font-size:16px;line-height:1.45;color:var(--soft,#6b5e4e)}"
-      + ".api-ack strong{color:var(--ink,#2b2622);font-weight:800}"
-      + ".api-sponsors{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}"
-      + ".api-sponsor{display:flex;align-items:center;gap:10px;min-width:180px;max-width:100%;padding:10px 12px;border:1px solid var(--line,#c4b39a);border-radius:14px;background:#fffdf8;text-decoration:none;color:inherit}"
-      + ".api-sponsor img{width:42px;height:42px;object-fit:contain;border-radius:8px;background:#fff}"
-      + ".api-sponsor small{display:block;font-family:Inter,Arial,sans-serif;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:#8a5a2b}"
-      + ".api-sponsor b{display:block;font-size:15px;line-height:1.25}"
-      + "@media (prefers-color-scheme: dark){.api-close{border-top-color:#3d342c}.api-sponsor{background:#2a2420;border-color:#5a4a38;color:#f0e8dc}.api-sponsor small{color:#d4b87a}.api-sponsor b{color:#f0e8dc}.api-sponsor img{background:#1c1916}}";
+      + ".pub-credits{display:block!important;margin:2.75rem auto 0!important;padding:1.75rem 0 .5rem!important;max-width:68ch;border-top:1px solid #c4b39a!important;color:#2b2622!important;font-size:.95rem!important;line-height:1.6!important;text-align:left!important}"
+      + ".pub-credits .pub-credits__block+.pub-credits__block{margin-top:1.5rem!important}"
+      + ".pub-credits .pub-credits__heading{margin:0 0 .75rem!important;font-family:Inter,Arial,sans-serif!important;font-weight:800!important;font-size:.72rem!important;letter-spacing:.14em!important;text-transform:uppercase!important;color:#8a5a32!important;font-style:normal!important}"
+      + ".pub-credits .pub-credits__line{margin:0 0 .5rem!important;display:flex!important;flex-wrap:wrap!important;align-items:baseline!important;gap:.4rem!important}"
+      + ".pub-credits .pub-credits__line:last-child{margin-bottom:0!important}"
+      + ".pub-credits .pub-credits__label{color:#6b5e4e!important;font-style:italic!important;white-space:nowrap!important;font-weight:400!important}"
+      + ".pub-credits .pub-credits__value{color:#2b2622!important;font-style:normal!important}"
+      + ".pub-credits .pub-credits__divider{border:0!important;border-top:1px solid #c4b39a!important;margin:1.5rem 0!important;opacity:.8!important}"
+      + ".pub-credits .pub-credits__sponsor{display:inline-flex!important;align-items:center!important;gap:.55rem!important;text-decoration:none!important;color:inherit!important}"
+      + ".pub-credits a.pub-credits__sponsor:hover .pub-credits__sponsor-name{text-decoration:underline!important;text-underline-offset:2px!important}"
+      + ".pub-credits .pub-credits__logo{display:inline-block!important;height:2rem!important;width:auto!important;max-width:9rem!important;object-fit:contain!important;vertical-align:middle!important;background:#fff!important;border-radius:4px!important;padding:2px 4px!important;filter:none!important}"
+      + ".pub-credits .pub-credits__sponsor-name{font-weight:800!important;color:#2b2622!important;font-style:normal!important}"
+      + "@media(max-width:600px){.pub-credits{margin-top:2rem!important;padding-top:1.25rem!important;font-size:.9rem!important}.pub-credits .pub-credits__line{flex-direction:column!important;gap:.15rem!important}.pub-credits .pub-credits__label{white-space:normal!important}.pub-credits .pub-credits__logo{height:1.75rem!important;max-width:7rem!important}}";
     document.head.appendChild(s);
   }
 
@@ -437,74 +438,6 @@
     });
   }
 
-  function appendClose(parent, it) {
-    var many = String(it.ack_many_thanks || "").trim();
-    var also = String(it.ack_and_thanks || "").trim();
-    var primary = sponsorOf(it.sponsor_primary);
-    var extra = sponsorOf(it.sponsor_secondary);
-    if (extra && primary && extra.name === primary.name) extra = null;
-    if (!many && !also && !primary && !extra) return;
-    var box = el("aside", "api-close");
-    if (many || also) {
-      var ack = el("div", "api-ack");
-      if (many) {
-        var line = el("p");
-        line.appendChild(el("strong", null, "Many thanks to "));
-        line.appendChild(document.createTextNode(many));
-        ack.appendChild(line);
-      }
-      if (also) {
-        var line2 = el("p");
-        line2.appendChild(el("strong", null, "And thanks to "));
-        line2.appendChild(document.createTextNode(also));
-        ack.appendChild(line2);
-      }
-      box.appendChild(ack);
-    }
-    if (primary || extra) {
-      var row = el("div", "api-sponsors");
-      if (primary) row.appendChild(sponsorChip(primary, "Sponsored by"));
-      if (extra) row.appendChild(sponsorChip(extra, primary ? "And by" : "Sponsored by"));
-      box.appendChild(row);
-    }
-    parent.appendChild(box);
-  }
-
-  function sponsorOf(value) {
-    if (!value || typeof value !== "object") return null;
-    var name = String(value.company_name || value.name || "").trim();
-    if (!name) return null;
-    return {
-      name: name,
-      logo: safeHttpUrl(value.logo_url || value.logo || ""),
-      url: safeHttpUrl(value.website_url || value.url || "")
-    };
-  }
-
-  function sponsorChip(sponsor, label) {
-    var node = sponsor.url ? document.createElement("a") : el("div");
-    node.className = "api-sponsor";
-    if (sponsor.url) {
-      node.href = sponsor.url;
-      if (sponsor.url.indexOf("idluminescent.co.za") === -1) {
-        node.target = "_blank";
-        node.rel = "noopener noreferrer";
-      }
-    }
-    if (sponsor.logo) {
-      var img = document.createElement("img");
-      img.src = sponsor.logo;
-      img.alt = "";
-      img.loading = "lazy";
-      node.appendChild(img);
-    }
-    var copy = el("span");
-    copy.appendChild(el("small", null, label));
-    copy.appendChild(el("b", null, sponsor.name));
-    node.appendChild(copy);
-    return node;
-  }
-
   function appendPromo(parent, promo) {
     if (!promo || typeof promo !== "object") return;
     var title = String(promo.title || "").trim();
@@ -535,6 +468,71 @@
     }
     card.appendChild(copy);
     parent.appendChild(card);
+  }
+
+  /* ---------- Acknowledgements & Sponsorship (optional credits) ---------- */
+  function creditsHasText(v) { return typeof v === "string" && v.trim() !== ""; }
+  function creditsSponsorHas(s) { return !!s && (creditsHasText(s.company_name) || creditsHasText(s.logo_url)); }
+
+  function creditsSponsorNode(sp) {
+    var url = safeHttpUrl(sp.website_url);
+    var wrap = document.createElement(url ? "a" : "span");
+    wrap.className = "pub-credits__sponsor";
+    if (url) { wrap.href = url; wrap.target = "_blank"; wrap.rel = "noopener sponsored"; }
+    if (creditsHasText(sp.logo_url)) {
+      var img = document.createElement("img");
+      img.className = "pub-credits__logo";
+      img.src = sp.logo_url.trim();
+      img.alt = creditsHasText(sp.company_name) ? sp.company_name : "Sponsor";
+      img.loading = "lazy";
+      wrap.appendChild(img);
+    }
+    if (creditsHasText(sp.company_name)) wrap.appendChild(el("span", "pub-credits__sponsor-name", sp.company_name.trim()));
+    return wrap;
+  }
+
+  function creditsLine(label, valueNode) {
+    var p = el("p", "pub-credits__line");
+    p.appendChild(el("span", "pub-credits__label", label));
+    p.appendChild(valueNode);
+    return p;
+  }
+
+  /* Appends the credits block to a publication container. Renders nothing when
+     all four fields are empty. Headings appear only when populated; the divider
+     only when both blocks show; a sponsor line only when it has a name/logo. */
+  function appendAckSponsorship(parent, it) {
+    if (!parent || !it) return;
+    var ackMany = creditsHasText(it.ack_many_thanks) ? it.ack_many_thanks.trim() : "";
+    var ackAnd = creditsHasText(it.ack_and_thanks) ? it.ack_and_thanks.trim() : "";
+    var primary = creditsSponsorHas(it.sponsor_primary) ? it.sponsor_primary : null;
+    var secondary = creditsSponsorHas(it.sponsor_secondary) ? it.sponsor_secondary : null;
+    var showAck = !!(ackMany || ackAnd);
+    var showSponsor = !!(primary || secondary);
+    if (!showAck && !showSponsor) return;
+
+    var section = el("section", "pub-credits");
+    section.setAttribute("aria-label", "Acknowledgements and sponsorship");
+
+    if (showAck) {
+      var ack = el("div", "pub-credits__block pub-credits__ack");
+      ack.appendChild(el("h2", "pub-credits__heading", "Acknowledgements"));
+      if (ackMany) ack.appendChild(creditsLine("Many thanks to", el("span", "pub-credits__value", ackMany)));
+      if (ackAnd) ack.appendChild(creditsLine("And thanks to", el("span", "pub-credits__value", ackAnd)));
+      section.appendChild(ack);
+    }
+
+    if (showAck && showSponsor) section.appendChild(el("hr", "pub-credits__divider"));
+
+    if (showSponsor) {
+      var sp = el("div", "pub-credits__block pub-credits__sponsorship");
+      sp.appendChild(el("h2", "pub-credits__heading", "Sponsorship"));
+      if (primary) sp.appendChild(creditsLine("Sponsored by", creditsSponsorNode(primary)));
+      if (secondary) sp.appendChild(creditsLine("And by", creditsSponsorNode(secondary)));
+      section.appendChild(sp);
+    }
+
+    parent.appendChild(section);
   }
 
   function shortExcerpt(it) {
@@ -766,7 +764,9 @@
     items.forEach(function (it) {
       var href = noteHref(it);
       var card = el("div", "post api-card-stack");
-      var body = el("div");
+      // Children are appended straight into the flex-stack card (no wrapper),
+      // so the card itself is the column that owns the 10px gap.
+      var body = card;
       if (href) {
         var titleLink = document.createElement("a");
         titleLink.href = href;
@@ -779,6 +779,10 @@
       }
       var subtitle = String(it.subtitle || it.subheading || it.dek || "").trim();
       if (subtitle) body.appendChild(el("p", "api-card-sub", subtitle));
+      // 2. Date
+      var date = dateEl(it);
+      if (date) body.appendChild(date);
+      // 3. Picture
       var pics = imageList(it);
       if (pics.length) {
         var thumbWrap = document.createElement(href ? "a" : "div");
@@ -791,20 +795,19 @@
         thumbWrap.appendChild(img);
         body.appendChild(thumbWrap);
       }
+      // 4. Excerpt
       var ex = shortExcerpt(it);
       if (ex) body.appendChild(el("p", null, ex));
-      var meta = metaLine(it);
-      if (meta) body.appendChild(meta);
+      addListenButton(body, it);
+      addShareButton(body, it, noteShareUrl(it));
+      // 5. Read (always the last element in the card)
       if (href) {
         var open = document.createElement("a");
         open.href = href;
-        open.className = "btn btn-line btn-sm";
-        open.textContent = "Read note";
+        open.className = "btn btn-line btn-sm api-read";
+        open.textContent = "Read";
         body.appendChild(open);
       }
-      addListenButton(body, it);
-      addShareButton(body, it, noteShareUrl(it));
-      card.appendChild(body);
       box.appendChild(card);
     });
   }
@@ -871,7 +874,7 @@
       addShareButton(box, it, noteShareUrl(it));
       appendPlaced(box, it.content || "", placementList(it));
       appendPromo(box, it.book_promo);
-      appendClose(box, it);
+      appendAckSponsorship(box, it);
       try {
         setCanonical(noteShareUrl(it));
         document.title = String(it.title || "Note") + " — ID Luminescent Publishing";
@@ -917,7 +920,9 @@
     items.forEach(function (it) {
       var href = articleHref(it);
       var card = el("div", "post api-card-stack");
-      var body = el("div");
+      // Children are appended straight into the flex-stack card (no wrapper),
+      // so the card itself is the column that owns the 10px gap.
+      var body = card;
       if (href) {
         var titleLink = document.createElement("a");
         titleLink.href = href;
@@ -930,6 +935,10 @@
       }
       var subtitle = String(it.subtitle || it.subheading || it.dek || "").trim();
       if (subtitle) body.appendChild(el("p", "api-card-sub", subtitle));
+      // 2. Date
+      var date = dateEl(it);
+      if (date) body.appendChild(date);
+      // 3. Picture
       var pics = imageList(it);
       if (pics.length) {
         var thumbWrap = document.createElement(href ? "a" : "div");
@@ -942,20 +951,19 @@
         thumbWrap.appendChild(img);
         body.appendChild(thumbWrap);
       }
+      // 4. Excerpt
       var ex = shortExcerpt(it);
       if (ex) body.appendChild(el("p", null, ex));
-      var meta = metaLine(it);
-      if (meta) body.appendChild(meta);
+      addListenButton(body, it);
+      addShareButton(body, it, articleShareUrl(it));
+      // 5. Read (always the last element in the card)
       if (href) {
         var open = document.createElement("a");
         open.href = href;
-        open.className = "btn btn-line btn-sm";
-        open.textContent = "Read article";
+        open.className = "btn btn-line btn-sm api-read";
+        open.textContent = "Read";
         body.appendChild(open);
       }
-      addListenButton(body, it);
-      addShareButton(body, it, articleShareUrl(it));
-      card.appendChild(body);
       box.appendChild(card);
     });
   }
@@ -1012,7 +1020,7 @@
       addShareButton(box, it, articleShareUrl(it));
       appendPlaced(box, it.content || "", placementList(it).slice(0, 2));
       appendPromo(box, it.book_promo);
-      appendClose(box, it);
+      appendAckSponsorship(box, it);
       appendArticleSignup(box);
       try {
         setCanonical(articleShareUrl(it));
@@ -1061,113 +1069,39 @@
     parent.appendChild(box);
   }
 
-  function letterHref(it) {
-    var slug = String(it.slug || "").trim();
-    if (slug) return "/newsletter/" + encodeURIComponent(slug) + "/";
-    if (it.id != null) return "/newsletter/read/?id=" + encodeURIComponent(String(it.id));
-    return "";
-  }
-
-  function letterShareUrl(it) {
-    var path = letterHref(it);
-    if (!path) return "https://idluminescent.co.za/newsletter/";
-    return "https://idluminescent.co.za" + path;
-  }
-
   function renderReflections(box, items) {
     box.textContent = "";
     var head = el("p", "label", "Letters");
     box.appendChild(head);
     items.forEach(function (it) {
-      var href = letterHref(it);
-      var card = el("div", "post api-card-stack");
-      var body = el("div");
-      if (href) {
-        var titleLink = document.createElement("a");
-        titleLink.href = href;
-        titleLink.style.textDecoration = "none";
-        titleLink.style.color = "inherit";
-        titleLink.appendChild(el("h3", null, it.title));
-        body.appendChild(titleLink);
-      } else {
-        body.appendChild(el("h3", null, it.title));
-      }
-      var pics = imageList(it);
-      if (pics.length) {
-        var thumbWrap = document.createElement(href ? "a" : "div");
-        if (href) thumbWrap.href = href;
-        thumbWrap.className = "api-thumb";
-        var img = document.createElement("img");
-        img.src = pics[0];
-        img.alt = "";
-        img.loading = "lazy";
-        thumbWrap.appendChild(img);
-        body.appendChild(thumbWrap);
-      }
-      var ex = shortExcerpt(it);
-      if (ex) body.appendChild(el("p", null, ex));
+      var art = el("article", "api-note");
+      art.appendChild(el("h3", null, it.title));
       var meta = metaLine(it);
-      if (meta) body.appendChild(meta);
-      if (href) {
-        var open = document.createElement("a");
-        open.href = href;
-        open.className = "btn btn-line btn-sm";
-        open.textContent = "Read letter";
-        body.appendChild(open);
-      }
-      addListenButton(body, it);
-      addShareButton(body, it, letterShareUrl(it));
-      card.appendChild(body);
-      box.appendChild(card);
+      if (meta) art.appendChild(meta);
+      addListenButton(art, it);
+      var letter = String(it.content || it.excerpt || "").trim();
+      appendPlaced(art, letter, placementList(it).slice(0, 1));
+      appendPromo(art, it.book_promo);
+      appendAckSponsorship(art, it);
+      box.appendChild(art);
     });
   }
 
-  function initLetterReader(box) {
-    var params = new URLSearchParams(location.search || "");
-    var slug = params.get("slug") || "";
-    if (!slug) {
-      var parts = location.pathname.replace(/\/+$/, "").split("/");
-      if (parts[1] === "newsletter" && parts[2] && parts[2] !== "read") slug = decodeURIComponent(parts[2]);
-    }
-    var id = params.get("id") || "";
-    setStatus(box, "Loading the letter…", false);
-    fetchItems(ENDPOINTS.newsletter).then(function (items) {
-      var it = findItem(items, slug, id);
-      if (!it) throw new Error("Letter not found");
-      box.textContent = "";
-      var back = el("a", "crumb", "← Newsletter");
-      back.href = "/newsletter/";
-      box.appendChild(back);
-      box.appendChild(el("h1", null, it.title));
-      var ex = String(it.excerpt || "").trim();
-      if (ex) box.appendChild(el("p", "dek", ex));
-      var by = el("div", "byline");
-      var img = document.createElement("img");
-      img.src = "/brand/mark.jpg";
-      img.alt = "";
-      by.appendChild(img);
-      var who = el("div");
-      who.appendChild(el("b", null, "KC Chikolwa"));
-      var d = fmtDate(it.created_at || it.published_at);
-      if (d) who.appendChild(document.createTextNode(" · " + d));
-      by.appendChild(who);
-      box.appendChild(by);
-      addListenButton(box, it);
-      addShareButton(box, it, letterShareUrl(it));
-      appendPlaced(box, it.content || "", placementList(it).slice(0, 1));
-      appendPromo(box, it.book_promo);
-      appendClose(box, it);
-      try {
-        setCanonical(letterShareUrl(it));
-        document.title = String(it.title || "Letter") + " — ID Luminescent Publishing";
-      } catch (e) { /* ignore */ }
+  function initReflections(box) {
+    setStatus(box, "Loading letters…", false);
+    fetchItems(ENDPOINTS.reflections).catch(function (err) {
+      var msg = String((err && (err.apiError || err.message)) || "").toLowerCase();
+      if (err && (err.status === 404 || msg.indexOf("unknown") !== -1)) return fetchItems(ENDPOINTS.newsletter);
+      throw err;
+    }).then(function (items) {
+      var more = dedupe(items, "reflections").sort(byNewest);
+      if (!more.length) {
+        setStatus(box, "No letters have been published yet. Check back soon.", false);
+        return;
+      }
+      renderReflections(box, more);
     }).catch(function (err) {
-      box.textContent = "";
-      var back = el("a", "crumb", "← Newsletter");
-      back.href = "/newsletter/";
-      box.appendChild(back);
-      box.appendChild(el("h1", null, "We could not load this letter"));
-      box.appendChild(el("p", "dek", friendlyApiError(err, "letters")));
+      setStatus(box, friendlyApiError(err, "reflections"), true);
     });
   }
 
@@ -1189,35 +1123,50 @@
       var it = row.item;
       var kind = row.kind;
       var href = homeHref(it, kind);
-      var card = document.createElement("a");
-      card.className = "post";
-      card.href = href;
-      var left = el("div");
-      left.appendChild(el("h3", null, it.title));
-      var ex = shortExcerpt(it);
-      if (ex) left.appendChild(el("p", null, ex));
-      var meta = el("span", "meta");
-      meta.appendChild(el("b", null, kind === "note" ? "Note" : "Article"));
-      var d = fmtDate(it.created_at || it.published_at);
-      if (d) meta.appendChild(document.createTextNode(" · " + d));
-      left.appendChild(meta);
-      card.appendChild(left);
+      // Card is a <div>, not an <a>: the title and the Read link are separate
+      // anchors, and nested anchors are invalid HTML.
+      var card = el("div", "post api-card-stack");
+      // 1. Title
+      if (href) {
+        var titleLink = document.createElement("a");
+        titleLink.href = href;
+        titleLink.style.textDecoration = "none";
+        titleLink.style.color = "inherit";
+        titleLink.appendChild(el("h3", null, it.title));
+        card.appendChild(titleLink);
+      } else {
+        card.appendChild(el("h3", null, it.title));
+      }
+      // 2. Date (keeps the Note / Article tag on the mixed feed)
+      var date = dateEl(it, kind === "note" ? "Note" : "Article");
+      if (date) card.appendChild(date);
+      // 3. Picture
       var pics = imageList(it);
       if (pics.length) {
-        var thumb = el("div", "thumb");
+        var thumb = document.createElement(href ? "a" : "div");
+        if (href) thumb.href = href;
+        thumb.className = "api-thumb";
         var img = document.createElement("img");
         img.src = pics[0];
         img.alt = "";
         img.loading = "lazy";
-        img.style.width = "100%";
-        img.style.height = "100%";
-        img.style.objectFit = "cover";
         thumb.appendChild(img);
         card.appendChild(thumb);
       } else {
-        var fallback = el("div", "thumb " + (kind === "note" ? "t1" : "t2"));
+        var fallback = el("div", "thumb " + (kind === "note" ? "t1" : "t2") + " api-thumb api-thumb-fallback");
         fallback.textContent = kind === "note" ? "Note" : "Article";
         card.appendChild(fallback);
+      }
+      // 4. Excerpt
+      var ex = shortExcerpt(it);
+      if (ex) card.appendChild(el("p", null, ex));
+      // 5. Read
+      if (href) {
+        var read = document.createElement("a");
+        read.href = href;
+        read.className = "btn btn-line btn-sm api-read";
+        read.textContent = "Read";
+        card.appendChild(read);
       }
       box.appendChild(card);
     });
@@ -1255,29 +1204,12 @@
       setStatus(box, "We could not load the latest writing just now.", true);
     });
   }
-function initReflections(box) {
-    setStatus(box, "Loading letters…", false);
-    fetchItems(ENDPOINTS.reflections).catch(function (err) {
-      var msg = String((err && (err.apiError || err.message)) || "").toLowerCase();
-      if (err && (err.status === 404 || msg.indexOf("unknown") !== -1)) return fetchItems(ENDPOINTS.newsletter);
-      throw err;
-    }).then(function (items) {
-      var more = dedupe(items, "reflections").sort(byNewest);
-      if (!more.length) {
-        setStatus(box, "No letters have been published yet. Check back soon.", false);
-        return;
-      }
-      renderReflections(box, more);
-    }).catch(function (err) {
-      setStatus(box, friendlyApiError(err, "reflections"), true);
-    });
-}
+
   ensureStyles();
   if (mode === "notes") initNotes(box);
   else if (mode === "articles") initArticles(box);
   else if (mode === "article") initReader(box);
   else if (mode === "note") initNoteReader(box);
   else if (mode === "reflections") initReflections(box);
-  else if (mode === "letter") initLetterReader(box);
   else if (mode === "home") initHome(box);
 })();

@@ -29,7 +29,7 @@
   padding:0;
   margin-bottom:var(--s4,34px);
   border-radius:18px;
-  overflow:hidden;
+  overflow:visible;
   background:#1a1816;
   color:#f6f1e6;
   border:1px solid #2e2a26;
@@ -64,11 +64,12 @@
 .kobo-promo-grid{
   display:grid;
   grid-template-columns:minmax(120px,160px) 1fr;
-  gap:20px;
+  gap:28px;
   text-align:left;
   align-items:start;
   max-width:560px;
   margin:0 auto;
+  padding:12px 8px;
 }
 .feature.kobo-feature .kicker{
   color:#c2a366;
@@ -125,29 +126,43 @@
   isolation:isolate;
   background:transparent;
   box-shadow:none;
+  z-index:1;
 }
 .feature-kobo-cover::before{
   content:"";
   position:absolute;
   z-index:-1;
-  inset:-30px;
+  inset:-42px;
   border-radius:50%;
   background:radial-gradient(
     ellipse,
-    rgba(231,199,132,.38),
-    rgba(194,163,102,.22) 38%,
-    transparent 74%
+    rgba(231,199,132,.55),
+    rgba(194,163,102,.32) 34%,
+    rgba(194,163,102,.12) 58%,
+    transparent 78%
   );
-  filter:blur(18px);
-  animation:featuredBookGlow 7s ease-in-out infinite;
+  filter:blur(16px);
+  animation:featuredBookGlow 6s ease-in-out infinite;
   pointer-events:none;
+  will-change:opacity,transform;
+  transform-origin:center center;
 }
 @keyframes featuredBookGlow{
-  0%,100%{opacity:.58;transform:scale(.96)}
-  50%{opacity:.95;transform:scale(1.045)}
+  0%,100%{
+    opacity:.42;
+    transform:scale(.88);
+  }
+  50%{
+    opacity:1;
+    transform:scale(1.14);
+  }
 }
 @media (prefers-reduced-motion:reduce){
-  .feature-kobo-cover::before{animation:none;opacity:.72}
+  .feature-kobo-cover::before{
+    animation:none;
+    opacity:.7;
+    transform:scale(1);
+  }
 }
 .feature-kobo-cover a.cover{
   display:block;

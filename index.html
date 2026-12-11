@@ -23,6 +23,13 @@
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/home-fixes.css">
 <style id="kobo-feature-style">
+.hero { padding: var(--s5) 0 var(--s4); }
+.hero h1 { font-size: 55px; line-height: 1.08; margin: 0 0 var(--s3); letter-spacing: -.02em; font-weight: 800; }
+.hero .lede, .hero .intro { font-size: 21px; line-height: 1.618; color: var(--soft); margin: 0 0 var(--s3); max-width: 38em; }
+.hero .intro:last-of-type { margin-bottom: var(--s4); }
+@media (max-width: 700px) {
+  .hero h1 { font-size: 34px; }
+}
 /* Kobo-inspired featured promo card (ID Luminescent styling) */
 .feature.kobo-feature{
   display:block;
@@ -209,7 +216,11 @@
   <div class="wrap">
     <p class="kicker">ID Luminescent Publishing</p>
     <h1>Perspectives Worth Exploring.</h1>
-    <p class="lede">Books, essays and notes on love, trust, identity and the inner life — written so you can name what you feel and find steady ground again.</p>
+    <p class="lede">Welcome to ID Luminescent Publishing, an independent publishing house founded by KC Chikolwa.</p>
+    <p class="intro">We are a home for books, ideas, and reflections that invite you to look at the world around you and the world within. Through books, essays, and articles, we explore life, love, relationships, identity, human behaviour, personal growth, and the nature of our existence.</p>
+    <p class="intro">We also make room for ideas that challenge familiar ways of thinking, spark curiosity, and open new ways of understanding.</p>
+    <p class="intro">We believe there is always more to discover, and more than one way to look at an experience. Some ideas invite quiet contemplation. Others question our assumptions, connect experiences that seem unrelated, or give language to things we have struggled to put into words.</p>
+    <p class="intro">ID Luminescent Publishing is more than a place where books are published. It is a space where ideas find expression, perspectives meet, and exploration is welcome. Whether you come for a story, an observation, a question, or a deep look at an idea, we hope you find something that makes you see your own life a little differently.</p>
     <div class="hero-actions">
       <a class="btn btn-glow" href="/books/">Browse the books</a>
       <a class="btn btn-line" href="/newsletter/">Join the newsletter</a>
@@ -378,4 +389,4 @@
 <script src="/home-featured.js" defer></script>
 <script src="/sponsors.js" defer></script>
 </body>
-  </html>
+</html>

@@ -56,20 +56,20 @@
   text-align:center;
 }
 .kobo-promo-body .promo-lead{
-  font:600 20px/1.35 "Source Serif 4",Georgia,serif;
+  font:600 21px/1.618 "Source Serif 4",Georgia,serif;
   color:#f6f1e6;
-  max-width:28rem;
-  margin:0 auto 22px;
+  max-width:34em;
+  margin:0 auto var(--s4);
 }
 .kobo-promo-grid{
   display:grid;
-  grid-template-columns:minmax(120px,160px) 1fr;
-  gap:28px;
+  grid-template-columns:38.2% 1fr;
+  gap:var(--s4);
   text-align:left;
   align-items:start;
-  max-width:560px;
+  max-width:55rem;
   margin:0 auto;
-  padding:12px 8px;
+  padding:var(--s3) var(--s2);
 }
 .feature.kobo-feature .kicker{
   color:#c2a366;
@@ -78,9 +78,9 @@
 }
 .feature.kobo-feature h2{
   color:#fff;
-  font-size:clamp(22px,3vw,28px);
-  line-height:1.2;
-  margin:0 0 8px;
+  font-size:34px;
+  line-height:1.15;
+  margin:0 0 var(--s2);
   font-weight:800;
 }
 .feature.kobo-feature .sub{
@@ -120,8 +120,8 @@
 .feature-kobo-cover{
   position:relative;
   width:100%;
-  aspect-ratio:2/3;
-  border-radius:4px;
+  aspect-ratio:1 / 1.618;
+  border-radius:6px 13px 13px 6px;
   overflow:visible;
   isolation:isolate;
   background:transparent;
@@ -187,9 +187,10 @@
 .feature-kobo-cover .cover .cb{display:none !important}
 @media (max-width:600px){
   .kobo-promo-grid{grid-template-columns:1fr;justify-items:center;text-align:center}
-  .feature-kobo-cover{max-width:160px}
+  .feature-kobo-cover{width:61.8%;max-width:none}
   .feature.kobo-feature .cta-row{display:flex;justify-content:center}
-  .kobo-promo-body .promo-lead{font-size:18px}
+  .feature.kobo-feature h2{font-size:26px}
+  .kobo-promo-body .promo-lead{font-size:21px}
 }
 </style>
 </head>
@@ -307,7 +308,7 @@
         <p>Explore the full library and find a reading path that fits you.</p>
       </div>
     </div>
-    <div class="library-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:13px;margin-top:21px">
+    <div class="library-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:13px;margin-top:21px">
       <a class="btn btn-line" href="/books/">Browse all books</a>
       <a class="btn btn-line" href="/series/">Explore the series</a>
       <a class="btn btn-line" href="/articles/">Read articles</a>
@@ -377,4 +378,4 @@
 <script src="/home-featured.js" defer></script>
 <script src="/sponsors.js" defer></script>
 </body>
-</html>
+  </html>

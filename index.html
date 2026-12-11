@@ -1,46 +1,27 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
+<meta charset="utf-8">
 <link rel="canonical" href="https://idluminescent.co.za/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ID Luminescent Publishing — Perspectives Worth Exploring</title>
-  <meta name="description" content="Perspectives Worth Exploring. Books by KC Chikolwa on love, trust, identity and the inner life. eBooks, audiobooks and paperbacks.">
-  <meta property="og:title" content="ID Luminescent Publishing — Perspectives Worth Exploring">
-  <meta property="og:description" content="Perspectives Worth Exploring. Books by KC Chikolwa on love, trust, identity and the inner life. eBooks, audiobooks and paperbacks.">
-  <meta property="og:image" content="https://idluminescent.co.za/og.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#f6f1e6">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,800;1,8..60,400;1,8..60,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="/home-fixes.css">
-  <script>
-    (function (s, e, n, d, er) {
-      s['Sender'] = er;
-      s[er] = s[er] || function () { (s[er].q = s[er].q || []).push(arguments); };
-      s[er].l = 1 * new Date();
-      s[er].on = function (event, callback) {
-        s[er].listeners = s[er].listeners || {};
-        (s[er].listeners[event] = s[er].listeners[event] || []).push(callback);
-      };
-      var a = e.createElement(n), m = e.getElementsByTagName(n)[0];
-      a.async = 1; a.src = d; m.parentNode.insertBefore(a, m);
-    })(window, document, 'script', 'https://cdn.sender.net/accounts_resources/universal.js', 'sender');
-    sender('2fce9b847d0633');
-  </script>
-
-<meta property="og:type" content="website">
-
+<title>ID Luminescent Publishing — Perspectives Worth Exploring</title>
+<meta name="description" content="Books by KC Chikolwa on love, trust, identity and the inner life. eBooks, audiobooks and paperbacks.">
+<meta property="og:title" content="ID Luminescent Publishing — Perspectives Worth Exploring">
+<meta property="og:description" content="Books by KC Chikolwa on love, trust, identity and the inner life. eBooks, audiobooks and paperbacks.">
+<meta property="og:image" content="https://idluminescent.co.za/og.jpg">
 <meta property="og:url" content="https://idluminescent.co.za/">
-
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ID Luminescent Publishing — Perspectives Worth Exploring">
-
-<meta name="twitter:description" content="Perspectives Worth Exploring. Books by KC Chikolwa on love, trust, identity and the inner life. eBooks, audiobooks and paperbacks.">
-
+<meta name="twitter:description" content="Books by KC Chikolwa on love, trust, identity and the inner life. eBooks, audiobooks and paperbacks.">
 <meta name="twitter:image" content="https://idluminescent.co.za/og.jpg">
+<meta name="theme-color" content="#f6f1e6">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,800;1,8..60,400;1,8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/home-fixes.css">
 <style id="kobo-feature-style">
 /* Kobo-inspired featured promo card (ID Luminescent styling) */
 .feature.kobo-feature{
@@ -130,28 +111,53 @@
   color:#f6f1e6;
   font:800 15px Inter,Arial,sans-serif;
   text-decoration:none;
-  letter-spacing:.02em;
 }
-.feature.kobo-feature .btn-line:hover,
 .feature.kobo-feature a.btn-kobo:hover{
   background:#f6f1e6;
   color:#1a1816;
 }
-.feature.kobo-feature .btn-sun{display:none} /* keep in DOM for home-featured.js */
 .feature-kobo-cover{
   position:relative;
   width:100%;
   aspect-ratio:2/3;
   border-radius:4px;
-  overflow:hidden;
-  box-shadow:0 10px 28px rgba(0,0,0,.45);
-  background:#2a241f;
+  overflow:visible;
+  isolation:isolate;
+  background:transparent;
+  box-shadow:none;
+}
+.feature-kobo-cover::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:-30px;
+  border-radius:50%;
+  background:radial-gradient(
+    ellipse,
+    rgba(231,199,132,.38),
+    rgba(194,163,102,.22) 38%,
+    transparent 74%
+  );
+  filter:blur(18px);
+  animation:featuredBookGlow 7s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes featuredBookGlow{
+  0%,100%{opacity:.58;transform:scale(.96)}
+  50%{opacity:.95;transform:scale(1.045)}
+}
+@media (prefers-reduced-motion:reduce){
+  .feature-kobo-cover::before{animation:none;opacity:.72}
 }
 .feature-kobo-cover a.cover{
   display:block;
   width:100%;
   height:100%;
   position:relative;
+  border-radius:4px;
+  overflow:hidden;
+  box-shadow:0 10px 28px rgba(0,0,0,.45);
+  background:#2a241f;
 }
 .feature-kobo-cover a.cover img.real{
   position:absolute;
@@ -176,100 +182,184 @@
 <header class="bar">
   <div class="wrap">
     <a class="brand" href="/index.html" aria-label="ID Luminescent Publishing, home"><img src="/brand/mark.jpg" alt=""><span>ID LUMINESCENT<small>Publishing</small><em class="tagline">Perspectives Worth Exploring.</em></span></a>
-    <nav class="nav" aria-label="Primary"><a href="/books/">Books</a><a href="/series/">Series</a><a href="/articles/">Articles</a><a href="/notes/">Notes</a><a href="/about/">About</a><a class="btn btn-glow btn-sm" href="#shop">Shop now</a></nav>
+    <nav class="nav" aria-label="Primary"><a href="/books/">Books</a><a href="/series/">Series</a><a href="/articles/">Articles</a><a href="/notes/">Notes</a><a href="/about/">About</a><a class="btn btn-glow btn-sm" href="/index.html#shop">Shop now</a></nav>
     <button class="menu-btn" aria-controls="mnav" aria-expanded="false" type="button">Menu</button>
   </div>
-  <nav id="mnav" aria-label="Mobile"><a href="/index.html">Home</a><a href="/books/">Books</a><a href="/series/">Series</a><a href="/articles/">Articles</a><a href="/notes/">Notes</a><a href="/about/">About</a><a href="#shop">Shop now</a></nav>
+  <nav id="mnav" aria-label="Mobile"><a href="/index.html">Home</a><a href="/books/">Books</a><a href="/series/">Series</a><a href="/articles/">Articles</a><a href="/notes/">Notes</a><a href="/about/">About</a><a href="/index.html#shop" style="color:var(--flame)">Shop now</a></nav>
 </header>
-<section class="mast"><div class="wrap mast-grid"><div>
-  <p class="kicker">ID Luminescent Publishing</p>
-  <h1>Perspectives Worth <em>Exploring.</em></h1>
-  <p class="lede">Welcome to ID Luminescent Publishing, an independent publishing house founded by KC Chikolwa.</p>
-  <p class="lede" style="font-size:1.05em;margin-top:0.6em">We are a home for books, ideas, and reflections that invite you to look at the world around you and the world within. Through books, essays, and articles, we explore life, love, relationships, identity, human behaviour, personal growth, and the nature of our existence.</p>
-  <p class="lede" style="font-size:1.05em;margin-top:0.6em">We also make room for ideas that challenge familiar ways of thinking, spark curiosity, and open new ways of understanding.</p>
-  <p class="lede" style="font-size:1.05em;margin-top:0.6em">We believe there is always more to discover, and more than one way to look at an experience. Some ideas invite quiet contemplation. Others question our assumptions, connect experiences that seem unrelated, or give language to things we have struggled to put into words.</p>
-  <p class="lede" style="font-size:1.05em;margin-top:0.6em">ID Luminescent Publishing is more than a place where books are published. It is a space where ideas find expression, perspectives meet, and exploration is welcome. Whether you come for a story, an observation, a question, or a deep look at an idea, we hope you find something that makes you see your own life a little differently.</p>
-  <div class="cta-row"><a class="btn btn-glow" href="/books/">Explore our books →</a><a class="btn btn-line" href="#newsletter">Reflections for your inbox</a><a class="btn btn-line" href="/articles/why-read-our-books/">Why read our books</a></div>
-</div><div class="mast-art" aria-hidden="true"><div class="halo"></div><img src="/brand/mark.jpg" alt=""></div></div></section>
 
-<div class="wrap"><div class="cols">
-  <main class="feed"><p class="label">The novel</p>
-    <section class="feature kobo-feature">
-  <div class="kobo-promo-banner">
-    <p class="banner-label">Get the full story</p>
+<main>
+<section class="hero">
+  <div class="wrap">
+    <p class="kicker">ID Luminescent Publishing</p>
+    <h1>Perspectives Worth Exploring.</h1>
+    <p class="lede">Books, essays and notes on love, trust, identity and the inner life — written so you can name what you feel and find steady ground again.</p>
+    <div class="hero-actions">
+      <a class="btn btn-glow" href="/books/">Browse the books</a>
+      <a class="btn btn-line" href="/newsletter/">Join the newsletter</a>
+    </div>
   </div>
+</section>
+
+<div class="wrap" style="padding-top:var(--s4)">
+<div class="feature kobo-feature" id="featured-book">
+  <div class="kobo-promo-banner"><p class="banner-label">Featured on Kobo</p></div>
   <div class="kobo-promo-body">
-    <p class="promo-lead">Discover a featured title from our library. Continue the journey with the full book.</p>
+    <p class="promo-lead">A clear place to begin if you are looking for one title that speaks to the heart.</p>
     <div class="kobo-promo-grid">
       <div class="feature-kobo-cover">
-        <a class="cover g4" href="/books/a-worn-heart/" aria-label="A Worn Heart">
-          <img class="real" src="/covers/a-worn-heart.jpg" alt="Cover of A Worn Heart" loading="lazy">
+        <a class="cover g2" href="/books/a-worn-heart/" aria-label="A Worn Heart">
+          <img class="real" src="/covers/a-worn-heart.jpg" alt="Cover of A Worn Heart" loading="eager">
+          <div class="ring"><i></i></div>
+          <div><div class="ct">A Worn Heart</div></div>
+          <div class="cb">KC Chikolwa</div>
         </a>
       </div>
       <div>
-        <p class="kicker">Featured book</p>
+        <p class="kicker">Self-Aware Soul</p>
         <h2>A Worn Heart</h2>
         <p class="feature-kobo-meta">By KC Chikolwa</p>
-        <p class="sub">Relational Erosion, Decay And The Journey Back To Love</p>
-        <p class="blurb">Tired of people, distant from love, strangely empty? Your heart may not be lost, only worn and asleep. A Worn Heart explains how the heart wears and what it takes to come back.</p>
+        <p class="blurb">Relational decay, erosion, and the journey back to love — a book for anyone who has felt the quiet wear of connection and wants a path home.</p>
         <div class="cta-row">
-          <a class="btn btn-line btn-kobo" href="/books/a-worn-heart/">Get the eBook</a>
-          <a class="btn btn-sun" href="/books/a-worn-heart/" hidden>Listen</a>
+          <a class="btn btn-kobo" href="/books/a-worn-heart/">Open the book</a>
         </div>
       </div>
     </div>
   </div>
-</section>
-    <p class="label">Latest from the author</p>
-    <div id="api-box" class="api-list">
-      <p class="api-status" role="status">Loading latest writing…</p>
-    </div>
-    <script>window.API_MODE="home"</script>
-    <script src="/api.js"></script>
-  </main>
-  <aside class="rail" id="shop">
-    <div class="card"><div class="about-top"><img src="/brand/mark.jpg" alt=""><div><strong>KC Chikolwa</strong><span>Author · ID Luminescent Publishing</span></div></div><p>Lighting up the inner world through stories, essays, and reflection on love, trust, identity, and healing.</p></div>
-    <div class="card hot"><h4>Get the books</h4><div class="stack"><a class="btn btn-glow btn-block" href="/books/">Browse all books</a><a class="btn btn-sun btn-block" href="https://elevenreader.io/authors/kc-chikolwa-audiobooks/hdHmPFO2Qmd4OF0xd7wG?share=in_app" target="_blank" rel="noopener noreferrer">Audiobooks</a></div></div>
-    <div class="card"><h4>What readers find</h4><p>A way to name what you feel. Fewer reasons to blame yourself. Hope without pressure.</p><a class="btn btn-line btn-sm" href="/articles/why-read-our-books/">Read more</a></div>
-  </aside>
-</div></div>
-<section class="shelf tint" id="more-books"><div class="wrap"><div class="shelf-head"><div><p class="label" style="margin-bottom:8px">Also from the house</p><h2>More books</h2><p>A few more titles. The full library is on the Books page.</p></div><a class="btn btn-line" href="/books/">All books</a></div><div class="grid">
-<article class="book"><a class="cover g0" href="/books/the-relational-heart/" aria-label="The Relational Heart"><img class="real" src="/covers/the-relational-heart.jpg" alt="Cover of The Relational Heart" loading="lazy"><div class="ring"><i></i></div><div><div class="ct">The Relational Heart</div></div><div class="cb">KC Chikolwa</div></a><p class="fmt">Self-Aware Soul</p><h3>The Relational Heart</h3><a class="btn btn-glow btn-sm btn-block" href="/books/the-relational-heart/">Open the book</a></article>
-<article class="book"><a class="cover g2" href="/books/a-loving-heart/" aria-label="A Loving Heart"><img class="real" src="/covers/a-loving-heart.jpg" alt="Cover of A Loving Heart" loading="lazy"><div class="ring"><i></i></div><div><div class="ct">A Loving Heart</div></div><div class="cb">KC Chikolwa</div></a><p class="fmt">Self-Aware Soul</p><h3>A Loving Heart</h3><a class="btn btn-glow btn-sm btn-block" href="/books/a-loving-heart/">Open the book</a></article>
-<article class="book"><a class="cover g3" href="/books/the-ungrounded-heart/" aria-label="The Ungrounded Heart"><img class="real" src="/covers/the-ungrounded-heart.jpg" alt="Cover of The Ungrounded Heart" loading="lazy"><div class="ring"><i></i></div><div><div class="ct">The Ungrounded Heart</div></div><div class="cb">KC Chikolwa</div></a><p class="fmt">Self-Aware Soul</p><h3>The Ungrounded Heart</h3><a class="btn btn-glow btn-sm btn-block" href="/books/the-ungrounded-heart/">Open the book</a></article>
-<article class="book"><a class="cover g5" href="/books/identity-attacking-weapons/" aria-label="Identity-Attacking Weapons"><img class="real" src="/covers/identity-attacking-weapons.jpg" alt="Cover of Identity-Attacking Weapons" loading="lazy"><div class="ring"><i></i></div><div><div class="ct">Identity-Attacking Weapons</div></div><div class="cb">KC Chikolwa</div></a><p class="fmt">Self-Aware Soul</p><h3>Identity-Attacking Weapons</h3><a class="btn btn-glow btn-sm btn-block" href="/books/identity-attacking-weapons/">Open the book</a></article>
-</div></div></section>
+</div>
+</div>
 
-<section class="shelf tint"><div class="wrap"><div class="shelf-head"><div><p class="label" style="margin-bottom:8px">The library</p><h2>Every title</h2><p>Explore the full library and find a reading path that fits you.</p></div></div><div class="library-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:13px;margin-top:21px"><a class="btn btn-line" href="/books/">Browse all books</a><a class="btn btn-line" href="/series/">Explore the series</a><a class="btn btn-line" href="/articles/">Read articles</a><a class="btn btn-line" href="/notes/">Read notes</a></div></div></section>
-<section class="shelf"><div class="wrap"><div class="kobo-band"><div><p class="kicker">Kobo</p><h3>Prefer Kobo? Our eBooks are there too.</h3><p>See the full list of titles and retailer links.</p></div><a class="btn btn-glow" href="/books/">See all books</a></div></div></section>
-<section class="shelf tint" id="newsletter"><div class="wrap"><div class="shelf-head"><div><p class="label">Newsletter</p><h2>Reflections for Your Inbox</h2><p>Receive new reflections on love, relationships, identity and the human experience, directly from ID Luminescent Publishing. Occasional writing, shared when there is something worth sharing.</p></div></div><div class="card" style="max-width:560px"><div style="text-align:left" class="sender-form-field" data-sender-form-id="bmZr3O"></div></div></div></section>
-<footer class="foot"><div class="wrap"><div class="foot-grid">
-<div>
-<a class="foot-brand" href="/index.html"><img src="/brand/mark.jpg" alt=""><span>ID LUMINESCENT<small>Publishing</small></span></a>
-<p class="big">Perspectives Worth Exploring.</p>
-<p>Books by KC Chikolwa on love, trust, identity and the inner life.</p>
-</div>
-<div>
-<h5>Read</h5>
-<a href="/books/">Books</a>
-<a href="/series/">Series</a>
-<a href="/articles/">Articles</a>
-<a href="/notes/">Notes</a>
-<a href="/newsletter/">Newsletter</a>
-</div>
-<div>
-<h5>The house</h5>
-<a href="/about/">About the publisher</a>
-<a href="/contact/">Contact</a>
-<a href="/support/">Support</a>
-<a href="/advertising/">Advertising</a>
-</div>
-</div>
-<div class="fine">&copy; 2026 ID Luminescent Publishing</div>
-</div></footer>
+<section class="shelf tint" id="latest">
+  <div class="wrap">
+    <div class="shelf-head">
+      <div>
+        <p class="label" style="margin-bottom:8px">From the house</p>
+        <h2>Latest writing</h2>
+        <p>Notes and articles, updated as new pieces are published.</p>
+      </div>
+    </div>
+    <div id="api-box" class="api-list"><p class="api-status" role="status">Loading latest writing…</p></div>
+  </div>
+</section>
+<script>window.API_MODE="home"</script>
+<script src="/api.js"></script>
+
+<section class="shelf" id="more-books">
+  <div class="wrap">
+    <div class="shelf-head">
+      <div>
+        <p class="label" style="margin-bottom:8px">Also from the house</p>
+        <h2>More books</h2>
+        <p>A few more titles. The full library is on the Books page.</p>
+      </div>
+      <a class="btn btn-line" href="/books/">All books</a>
+    </div>
+    <div class="grid">
+      <article class="book">
+        <a class="cover g0" href="/books/the-relational-heart/" aria-label="The Relational Heart"><img class="real" src="/covers/the-relational-heart.jpg" alt="Cover of The Relational Heart" loading="lazy"><div class="ring"><i></i></div><div><div class="ct">The Relational Heart</div></div><div class="cb">KC Chikolwa</div></a>
+        <p class="fmt">Self-Aware Soul</p>
+        <h3>The Relational Heart</h3>
+        <a class="btn btn-glow btn-sm btn-block" href="/books/the-relational-heart/">Open the book</a>
+      </article>
+      <article class="book">
+        <a class="cover g2" href="/books/a-loving-heart/" aria-label="A Loving Heart"><img class="real" src="/covers/a-loving-heart.jpg" alt="Cover of A Loving Heart" loading="lazy"><div class="ring"><i></i></div><div><div class="ct">A Loving Heart</div></div><div class="cb">KC Chikolwa</div></a>
+        <p class="fmt">Self-Aware Soul</p>
+        <h3>A Loving Heart</h3>
+        <a class="btn btn-glow btn-sm btn-block" href="/books/a-loving-heart/">Open the book</a>
+      </article>
+      <article class="book">
+        <a class="cover g3" href="/books/the-ungrounded-heart/" aria-label="The Ungrounded Heart"><img class="real" src="/covers/the-ungrounded-heart.jpg" alt="Cover of The Ungrounded Heart" loading="lazy"><div class="ring"><i></i></div><div><div class="ct">The Ungrounded Heart</div></div><div class="cb">KC Chikolwa</div></a>
+        <p class="fmt">Self-Aware Soul</p>
+        <h3>The Ungrounded Heart</h3>
+        <a class="btn btn-glow btn-sm btn-block" href="/books/the-ungrounded-heart/">Open the book</a>
+      </article>
+      <article class="book">
+        <a class="cover g5" href="/books/identity-attacking-weapons/" aria-label="Identity-Attacking Weapons"><img class="real" src="/covers/identity-attacking-weapons.jpg" alt="Cover of Identity-Attacking Weapons" loading="lazy"><div class="ring"><i></i></div><div><div class="ct">Identity-Attacking Weapons</div></div><div class="cb">KC Chikolwa</div></a>
+        <p class="fmt">Self-Aware Soul</p>
+        <h3>Identity-Attacking Weapons</h3>
+        <a class="btn btn-glow btn-sm btn-block" href="/books/identity-attacking-weapons/">Open the book</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="shelf tint">
+  <div class="wrap">
+    <div class="shelf-head">
+      <div>
+        <p class="label" style="margin-bottom:8px">The library</p>
+        <h2>Every title</h2>
+        <p>Explore the full library and find a reading path that fits you.</p>
+      </div>
+    </div>
+    <div class="library-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:13px;margin-top:21px">
+      <a class="btn btn-line" href="/books/">Browse all books</a>
+      <a class="btn btn-line" href="/series/">Explore the series</a>
+      <a class="btn btn-line" href="/articles/">Read articles</a>
+      <a class="btn btn-line" href="/notes/">Read notes</a>
+    </div>
+  </div>
+</section>
+
+<section class="shelf">
+  <div class="wrap">
+    <div class="kobo-band">
+      <div>
+        <p class="kicker">Kobo</p>
+        <h3>Prefer Kobo? Our eBooks are there too.</h3>
+        <p>See the full list of titles and retailer links.</p>
+      </div>
+      <a class="btn btn-glow" href="/books/">See all books</a>
+    </div>
+  </div>
+</section>
+
+<section class="shelf tint" id="newsletter">
+  <div class="wrap">
+    <div class="shelf-head">
+      <div>
+        <p class="label">Newsletter</p>
+        <h2>Reflections for Your Inbox</h2>
+        <p>Receive new reflections on love, relationships, identity and the human experience, directly from ID Luminescent Publishing. Occasional writing, shared when there is something worth sharing.</p>
+      </div>
+    </div>
+    <div class="card" style="max-width:560px">
+      <div style="text-align:left" class="sender-form-field" data-sender-form-id="bmZr3O"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="foot-brand" href="/index.html"><img src="/brand/mark.jpg" alt=""><span>ID LUMINESCENT<small>Publishing</small></span></a>
+        <p class="big">Perspectives Worth Exploring.</p>
+        <p>Books by KC Chikolwa on love, trust, identity and the inner life.</p>
+      </div>
+      <div>
+        <h5>Read</h5>
+        <a href="/books/">Books</a>
+        <a href="/series/">Series</a>
+        <a href="/articles/">Articles</a>
+        <a href="/notes/">Notes</a>
+        <a href="/newsletter/">Newsletter</a>
+      </div>
+      <div>
+        <h5>The house</h5>
+        <a href="/about/">About the publisher</a>
+        <a href="/contact/">Contact</a>
+        <a href="/support/">Support</a>
+        <a href="/sponsorship/">Sponsorship</a>
+      </div>
+    </div>
+    <div class="fine">&copy; 2026 ID Luminescent Publishing</div>
+  </div>
+</footer>
 <script>(function(){var b=document.querySelector('.menu-btn'),n=document.getElementById('mnav');if(!b)return;b.addEventListener('click',function(){var o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)})})();</script>
 <script src="/lumine.js" defer></script>
-  <script src="/home-featured.js" defer></script>
-<script src="/sponsors.js" defer></script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"a8f30899469946d8a95ac7570807d318","r":1,"spa":2}' crossorigin="anonymous"></script>
+<script src="/home-featured.js" defer></script>
+<script src="/sponsors.js" defer></script>
 </body>
 </html>

@@ -200,6 +200,25 @@
   .kobo-promo-body .promo-lead{font-size:21px}
 }
 </style>
+<style id="reading-room-style">
+/* Reading-room editorial image — homepage only */
+.reading-room .wrap{padding-top:var(--s4)}
+.reading-room img{
+  display:block;
+  width:100%;
+  height:auto;
+  max-width:100%;
+  margin:0 auto;
+  border:0;
+}
+@media (max-width:700px){
+  .reading-room img{
+    width:auto;
+    max-height:38vh;
+    max-width:100%;
+  }
+}
+</style>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -238,6 +257,12 @@
       <a class="btn btn-glow" href="/books/">Browse the books</a>
       <a class="btn btn-line" href="#newsletter">Join the newsletter</a>
     </div>
+  </div>
+</section>
+
+<section class="reading-room" aria-label="Reading room">
+  <div class="wrap">
+    <img src="/reading-room.jpg" alt="A sunlit reading room: stacked hardbacks, white lilies in a glass vase, an open book and a stoneware mug beside a full bookshelf." loading="lazy" decoding="async">
   </div>
 </section>
 

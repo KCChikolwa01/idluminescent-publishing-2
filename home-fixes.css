@@ -22,3 +22,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Space the hero buttons so they are not stuck together. */
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 22px;
+}

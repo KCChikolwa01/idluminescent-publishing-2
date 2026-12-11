@@ -1,5 +1,5 @@
 /* The library and each book page follow the dashboard.
-   A new title, cover, or description appears without editing HTML. */
+   Shop links on a card show a store mark you can tap. */
 (function () {
   var API = "https://api.idluminescent.co.za/api/public/books";
   var FORMAT_KEY = {
@@ -21,6 +21,27 @@
     13: "Novel"
   };
   var LEGACY = { "the-call": "5" };
+  var STORES = {
+    amazon: ["amazon", "#232f3e", "#ffffff"],
+    kindle: ["kindle", "#232f3e", "#ff9900"],
+    kobo: ["kobo", "#111111", "#ffffff"],
+    apple: ["Apple Books", "#000000", "#ffffff"],
+    eleven: ["ElevenReader", "#1a1a1a", "#ffffff"]
+  };
+
+  if (!document.getElementById("book-store-style")) {
+    var style = document.createElement("style");
+    style.id = "book-store-style";
+    style.textContent = ""
+      + ".book-formats{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}"
+      + ".book-formats a.store-mark{display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:inherit;min-width:0}"
+      + ".book-formats a.store-mark span{font:600 10px/1.2 Inter,Arial,sans-serif;color:#6d6458}"
+      + ".store-logo{height:22px;width:auto;display:block;max-width:100%}"
+      + ".buy .row .mark-line{display:flex;align-items:center;gap:8px}"
+      + ".buy .row .store-logo{height:26px}"
+      + "@media (prefers-color-scheme:dark){.book-formats a.store-mark span{color:#d4b87a}}";
+    document.head.appendChild(style);
+  }
 
   function slug(title) {
     return String(title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -41,13 +62,57 @@
     return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
   }
 
+  function storeOf(text, url) {
+    var value = (String(text || "") + " " + String(url || "")).toLowerCase();
+    if (value.indexOf("apple") !== -1) return "apple";
+    if (value.indexOf("kobo") !== -1) return "kobo";
+    if (value.indexOf("eleven") !== -1) return "eleven";
+    if (value.indexOf("kindle") !== -1) return "kindle";
+    if (value.indexOf("amazon") !== -1 || value.indexOf("a.co") !== -1) return "amazon";
+    return "";
+  }
+
+  function storeMark(kind) {
+    var spec = STORES[kind];
+    if (!spec) return null;
+    var label = spec[0];
+    var width = Math.max(78, Math.round(label.length * 7.4 + 18));
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 " + width + " 22");
+    svg.setAttribute("class", "store-logo");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", label);
+    var rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    rect.setAttribute("width", String(width));
+    rect.setAttribute("height", "22");
+    rect.setAttribute("rx", "5");
+    rect.setAttribute("fill", spec[1]);
+    var text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    text.setAttribute("x", String(width / 2));
+    text.setAttribute("y", "15");
+    text.setAttribute("text-anchor", "middle");
+    text.setAttribute("fill", spec[2]);
+    text.setAttribute("font-family", "Arial, Helvetica, sans-serif");
+    text.setAttribute("font-size", label.length > 12 ? "9" : "11");
+    text.setAttribute("font-weight", "700");
+    text.textContent = label;
+    svg.appendChild(rect);
+    svg.appendChild(text);
+    return svg;
+  }
+
   function shopLinks(book, formats) {
     var saved = (book.links || []).filter(function (link) {
       return link && /^https?:\/\//i.test(link.url || "");
     }).map(function (link) {
       var format = cap(link.format);
       var retailer = String(link.retailer || "").trim();
-      return { label: format && retailer ? format + " · " + retailer : (format || retailer || "Buy"), url: link.url };
+      return {
+        label: format && retailer ? format + " · " + retailer : (format || retailer || "Buy"),
+        format: format,
+        url: link.url,
+        store: storeOf(retailer + " " + format, link.url)
+      };
     });
     if (saved.length) return saved;
     var row = formats && formats[FORMAT_KEY[book.id]];
@@ -55,7 +120,12 @@
     return ["paperback", "ebook", "audiobook"].filter(function (key) {
       return row[key] && /^https?:\/\//i.test(row[key]);
     }).map(function (key) {
-      return { label: cap(key), url: row[key] };
+      return {
+        label: cap(key),
+        format: cap(key),
+        url: row[key],
+        store: storeOf(key, row[key])
+      };
     });
   }
 
@@ -100,8 +170,7 @@
       var card = document.createElement("article");
       card.className = "book";
       card.setAttribute("data-book-card", slug(book.title));
-      var cover = coverLink(book, "cover g" + (index % 6));
-      card.appendChild(cover);
+      card.appendChild(coverLink(book, "cover g" + (index % 6)));
       var series = seriesOf(book);
       if (series) {
         var fmt = document.createElement("p");
@@ -130,10 +199,23 @@
         row.setAttribute("aria-label", "Available formats for " + book.title);
         links.forEach(function (item) {
           var a = document.createElement("a");
+          a.className = "store-mark";
           a.href = item.url;
           a.target = "_blank";
           a.rel = "noopener noreferrer";
-          a.textContent = item.label;
+          a.setAttribute("aria-label", item.label);
+          var mark = storeMark(item.store);
+          if (mark) a.appendChild(mark);
+          else {
+            var name = document.createElement("b");
+            name.textContent = item.label;
+            a.appendChild(name);
+          }
+          if (item.format) {
+            var caption = document.createElement("span");
+            caption.textContent = item.format;
+            a.appendChild(caption);
+          }
           row.appendChild(a);
         });
         card.appendChild(row);
@@ -166,7 +248,9 @@
     });
     box.textContent = "";
     if (!book) {
-      box.appendChild(document.createElement("h1")).textContent = "This book is not on the list";
+      var missing = document.createElement("h1");
+      missing.textContent = "This book is not on the list";
+      box.appendChild(missing);
       var back = document.createElement("a");
       back.className = "btn btn-line";
       back.href = "/books/";
@@ -208,6 +292,9 @@
         var row = document.createElement("div");
         row.className = "row";
         var label = document.createElement("div");
+        label.className = "mark-line";
+        var mark = storeMark(item.store);
+        if (mark) label.appendChild(mark);
         var strong = document.createElement("b");
         strong.textContent = item.label;
         label.appendChild(strong);
@@ -244,7 +331,6 @@
     var facts = document.createElement("dl");
     facts.className = "facts";
     [["Author", "KC Chikolwa"], ["Publisher", "ID Luminescent Publishing"]].forEach(function (pair) {
-      if (pair[0] === "Series" && !series) return;
       var wrap = document.createElement("div");
       var dt = document.createElement("dt");
       dt.textContent = pair[0];

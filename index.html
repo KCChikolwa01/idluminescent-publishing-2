@@ -23,14 +23,27 @@
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/home-fixes.css">
 <style id="kobo-feature-style">
+/* Golden-ratio (φ) system: Fibonacci spacing and type steps, φ leading.
+   Spacing: 13 / 21 / 34 / 55 / 89  (each step ≈ 1.618× the last)
+   Type:    13 / 21 / 34 / 55 / 89  (same series)
+   Leading: 1.618 for body; display sizes use 1.618 ÷ 1.5 and 1.618 ÷ 1.4
+   Proportions: 38.2% / 61.8% split, covers at 1 : 1.618 */
+:root{
+  --s1:13px;
+  --s2:21px;
+  --s3:34px;
+  --s4:55px;
+  --s5:89px;
+  --phi:1.618;
+}
 .hero { padding: var(--s5) 0 var(--s4); }
-.hero h1 { font-size: 55px; line-height: 1.08; margin: 0 0 var(--s3); letter-spacing: -.02em; font-weight: 800; }
+.hero h1 { font-size: 55px; line-height: calc(1.618 / 1.5); margin: 0 0 var(--s3); letter-spacing: -.02em; font-weight: 800; }
 .hero .lede, .hero .intro { font-size: 21px; line-height: 1.618; color: var(--soft); margin: 0 0 var(--s3); max-width: 38em; }
 .hero .intro:last-of-type { margin-bottom: var(--s4); }
 @media (max-width: 700px) {
   .hero h1 { font-size: 34px; }
 }
-/* Kobo-inspired featured promo card (ID Luminescent styling) */
+/* Featured promo card (ID Luminescent styling) */
 .feature.kobo-feature{
   display:block;
   padding:0;
@@ -86,7 +99,7 @@
 .feature.kobo-feature h2{
   color:#fff;
   font-size:34px;
-  line-height:1.15;
+  line-height:calc(1.618 / 1.4);
   margin:0 0 var(--s2);
   font-weight:800;
 }
@@ -102,7 +115,7 @@
 .feature.kobo-feature p.blurb{
   color:#d6ccb9;
   font-size:15px;
-  line-height:1.5;
+  line-height:1.618;
   margin:0 0 16px;
 }
 .feature.kobo-feature .cta-row{margin-top:4px}
@@ -268,7 +281,7 @@
 
 <div class="wrap" style="padding-top:var(--s4)">
 <div class="feature kobo-feature" id="featured-book">
-  <div class="kobo-promo-banner"><p class="banner-label">Featured on Kobo</p></div>
+  <div class="kobo-promo-banner"><p class="banner-label">Featured Ebook</p></div>
   <div class="kobo-promo-body">
     <p class="promo-lead">A clear place to begin if you are looking for one title that speaks to the heart.</p>
     <div class="kobo-promo-grid">
@@ -371,8 +384,8 @@
   <div class="wrap">
     <div class="kobo-band">
       <div>
-        <p class="kicker">Kobo</p>
-        <h3>Prefer Kobo? Our eBooks are there too.</h3>
+        <p class="kicker">eBooks</p>
+        <h3>Prefer eBooks? They are there too.</h3>
         <p>See the full list of titles and retailer links.</p>
       </div>
       <a class="btn btn-glow" href="/books/">See all books</a>

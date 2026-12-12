@@ -104,7 +104,6 @@
     }
   }
 
-  /* Inline: **bold**, links. Safe (text nodes only). */
   function linkify(parent, text) {
     var str = String(text == null ? "" : text);
     var re = /(\*\*([^*]+)\*\*|https?:\/\/[^\s<>"']+)/g;
@@ -132,7 +131,6 @@
     if (last < str.length) parent.appendChild(document.createTextNode(str.slice(last)));
   }
 
-  /* Block: ## / ### headings, bullet lists (- or *), paragraphs. */
   function appendRichText(parent, content) {
     var raw = String(content || "").replace(/\r\n/g, "\n").trim();
     if (!raw) return;
@@ -255,8 +253,6 @@
     return "We could not load additional " + kind + " just now. The content already on this page is still here — please try again in a little while.";
   }
 
-  // Card date: a real <time> element so the date is machine-readable.
-  // `prefix` lets the mixed homepage feed keep its "Note · / Article ·" tag.
   function dateEl(it, prefix) {
     var raw = it.created_at || it.published_at || "";
     var label = fmtDate(raw);
@@ -302,12 +298,12 @@
       + ".post.api-card-stack .api-read{align-self:flex-start;margin-top:0}"
       + ".api-share{appearance:none;font-family:var(--sans,Inter,Arial,sans-serif);font-size:13px;font-weight:800;color:var(--flame,#8a5a32);background:transparent;border:1px solid var(--line,#c4b39a);border-radius:999px;padding:7px 14px;margin-top:12px;cursor:pointer}"
       + ".api-share:hover{background:var(--wash,#f6f1e6)}"
-      + ".post .btn{margin-top:10px}"
+      + ".post .btn{margin-top:10px}"+ ".post .api-actions .btn,.api-actions .api-share,.api-actions .api-listen{margin-top:0}"
       + ".api-body .api-subhead,.api-body h2.api-subhead{font-weight:800;font-size:26px;line-height:1.2;margin:1.2em 0 .5em;letter-spacing:-.01em;color:var(--ink,#2b2622)}"
       + ".api-body h3.api-subhead{font-weight:800;font-size:21px;line-height:1.25;margin:1em 0 .4em;color:var(--ink,#2b2622)}"
       + ".api-body p.api-text{margin:0 0 1em;white-space:pre-line;overflow-wrap:anywhere;font-size:19px;line-height:1.6}"
       + ".api-body p.api-text strong{font-weight:800}"
-      + ".api-listen-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 18px}"
+      + ".api-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:2px 0 0}"+ ".api-actions .api-read,.api-actions .btn,.api-actions .api-share,.api-actions .api-listen{margin:0}"+ ".api-listen-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 18px}"+ ".api-actions .api-listen-row{margin:0}"
       + ".api-listen{appearance:none;font-family:var(--sans,Inter,Arial,sans-serif);font-size:13px;font-weight:800;color:#f6f1e6;background:#5b3f2a;border:none;border-radius:999px;padding:9px 16px;cursor:pointer}"
       + ".api-listen:hover{background:#46301f}"
       + ".api-listen.is-on{background:#8a5a2b}"
@@ -470,7 +466,6 @@
     parent.appendChild(card);
   }
 
-  /* ---------- Acknowledgements & Sponsorship (optional credits) ---------- */
   function creditsHasText(v) { return typeof v === "string" && v.trim() !== ""; }
   function creditsSponsorHas(s) { return !!s && (creditsHasText(s.company_name) || creditsHasText(s.logo_url)); }
 
@@ -498,9 +493,6 @@
     return p;
   }
 
-  /* Appends the credits block to a publication container. Renders nothing when
-     all four fields are empty. Headings appear only when populated; the divider
-     only when both blocks show; a sponsor line only when it has a name/logo. */
   function appendAckSponsorship(parent, it) {
     if (!parent || !it) return;
     var ackMany = creditsHasText(it.ack_many_thanks) ? it.ack_many_thanks.trim() : "";
@@ -650,7 +642,7 @@
     return null;
   }
 
-  function addListenButton(parent, it) {
+  function addListenButton(parent, it, intoRow) {
     if (!parent) return;
     var row = el("div", "api-listen-row");
     var btn = document.createElement("button");
@@ -731,6 +723,10 @@
       window.addEventListener("pagehide", stopSpeaking);
     }
 
+    if (intoRow) {
+      parent.appendChild(btn);
+      return;
+    }
     row.appendChild(btn);
     parent.appendChild(row);
   }
@@ -742,6 +738,20 @@
         try { window.speechSynthesis.getVoices(); } catch (e) {}
       };
     } catch (e) {}
+  }
+
+  function addCardActions(parent, it, href, shareUrl) {
+    var row = el("div", "api-actions");
+    if (href) {
+      var open = document.createElement("a");
+      open.href = href;
+      open.className = "btn btn-line btn-sm api-read";
+      open.textContent = "Read";
+      row.appendChild(open);
+    }
+    addListenButton(row, it, true);
+    if (shareUrl) addShareButton(row, it, shareUrl);
+    parent.appendChild(row);
   }
 
   function noteHref(it) {
@@ -764,8 +774,6 @@
     items.forEach(function (it) {
       var href = noteHref(it);
       var card = el("div", "post api-card-stack");
-      // Children are appended straight into the flex-stack card (no wrapper),
-      // so the card itself is the column that owns the 10px gap.
       var body = card;
       if (href) {
         var titleLink = document.createElement("a");
@@ -779,10 +787,8 @@
       }
       var subtitle = String(it.subtitle || it.subheading || it.dek || "").trim();
       if (subtitle) body.appendChild(el("p", "api-card-sub", subtitle));
-      // 2. Date
       var date = dateEl(it);
       if (date) body.appendChild(date);
-      // 3. Picture
       var pics = imageList(it);
       if (pics.length) {
         var thumbWrap = document.createElement(href ? "a" : "div");
@@ -795,19 +801,9 @@
         thumbWrap.appendChild(img);
         body.appendChild(thumbWrap);
       }
-      // 4. Excerpt
       var ex = shortExcerpt(it);
       if (ex) body.appendChild(el("p", null, ex));
-      addListenButton(body, it);
-      addShareButton(body, it, noteShareUrl(it));
-      // 5. Read (always the last element in the card)
-      if (href) {
-        var open = document.createElement("a");
-        open.href = href;
-        open.className = "btn btn-line btn-sm api-read";
-        open.textContent = "Read";
-        body.appendChild(open);
-      }
+      addCardActions(body, it, href, noteShareUrl(it));
       box.appendChild(card);
     });
   }
@@ -920,8 +916,6 @@
     items.forEach(function (it) {
       var href = articleHref(it);
       var card = el("div", "post api-card-stack");
-      // Children are appended straight into the flex-stack card (no wrapper),
-      // so the card itself is the column that owns the 10px gap.
       var body = card;
       if (href) {
         var titleLink = document.createElement("a");
@@ -935,10 +929,8 @@
       }
       var subtitle = String(it.subtitle || it.subheading || it.dek || "").trim();
       if (subtitle) body.appendChild(el("p", "api-card-sub", subtitle));
-      // 2. Date
       var date = dateEl(it);
       if (date) body.appendChild(date);
-      // 3. Picture
       var pics = imageList(it);
       if (pics.length) {
         var thumbWrap = document.createElement(href ? "a" : "div");
@@ -951,19 +943,9 @@
         thumbWrap.appendChild(img);
         body.appendChild(thumbWrap);
       }
-      // 4. Excerpt
       var ex = shortExcerpt(it);
       if (ex) body.appendChild(el("p", null, ex));
-      addListenButton(body, it);
-      addShareButton(body, it, articleShareUrl(it));
-      // 5. Read (always the last element in the card)
-      if (href) {
-        var open = document.createElement("a");
-        open.href = href;
-        open.className = "btn btn-line btn-sm api-read";
-        open.textContent = "Read";
-        body.appendChild(open);
-      }
+      addCardActions(body, it, href, articleShareUrl(it));
       box.appendChild(card);
     });
   }
@@ -1069,20 +1051,53 @@
     parent.appendChild(box);
   }
 
+  function letterHref(it) {
+    var slug = String(it.slug || "").trim();
+    if (slug) return "/newsletter/" + encodeURIComponent(slug) + "/";
+    if (it.id != null) return "/newsletter/read/?id=" + encodeURIComponent(String(it.id));
+    return "";
+  }
+
+  function letterShareUrl(it) {
+    var path = letterHref(it);
+    if (!path) return "https://idluminescent.co.za/newsletter/";
+    return "https://idluminescent.co.za" + path;
+  }
+
   function renderReflections(box, items) {
     box.textContent = "";
     var head = el("p", "label", "Letters");
     box.appendChild(head);
     items.forEach(function (it) {
-      var art = el("article", "api-note");
-      art.appendChild(el("h3", null, it.title));
+      var href = letterHref(it);
+      var art = el("article", "api-note post api-card-stack");
+      if (href) {
+        var titleLink = document.createElement("a");
+        titleLink.href = href;
+        titleLink.style.textDecoration = "none";
+        titleLink.style.color = "inherit";
+        titleLink.appendChild(el("h3", null, it.title));
+        art.appendChild(titleLink);
+      } else {
+        art.appendChild(el("h3", null, it.title));
+      }
       var meta = metaLine(it);
       if (meta) art.appendChild(meta);
-      addListenButton(art, it);
-      var letter = String(it.content || it.excerpt || "").trim();
-      appendPlaced(art, letter, placementList(it).slice(0, 1));
-      appendPromo(art, it.book_promo);
-      appendAckSponsorship(art, it);
+      var pics = imageList(it);
+      if (pics.length) {
+        var thumbWrap = document.createElement(href ? "a" : "div");
+        if (href) thumbWrap.href = href;
+        thumbWrap.className = "api-thumb";
+        var img = document.createElement("img");
+        img.src = pics[0];
+        img.alt = "";
+        img.loading = "lazy";
+        thumbWrap.appendChild(img);
+        art.appendChild(thumbWrap);
+      }
+      var ex = shortExcerpt(it);
+      if (ex) art.appendChild(el("p", null, ex));
+      addCardActions(art, it, href, letterShareUrl(it));
       box.appendChild(art);
     });
   }
@@ -1105,6 +1120,58 @@
     });
   }
 
+  function initLetterReader(box) {
+    var params = new URLSearchParams(location.search || "");
+    var slug = params.get("slug") || "";
+    if (!slug) {
+      var parts = location.pathname.replace(/\/+$/, "").split("/");
+      if (parts[1] === "newsletter" && parts[2] && parts[2] !== "read") slug = decodeURIComponent(parts[2]);
+    }
+    var id = params.get("id") || "";
+    setStatus(box, "Loading the letter…", false);
+    fetchItems(ENDPOINTS.reflections).catch(function (err) {
+      var msg = String((err && (err.apiError || err.message)) || "").toLowerCase();
+      if (err && (err.status === 404 || msg.indexOf("unknown") !== -1)) return fetchItems(ENDPOINTS.newsletter);
+      throw err;
+    }).then(function (items) {
+      var it = findItem(items, slug, id);
+      if (!it) throw new Error("Letter not found");
+      box.textContent = "";
+      var back = el("a", "crumb", "← Newsletter");
+      back.href = "/newsletter/";
+      box.appendChild(back);
+      box.appendChild(el("h1", null, it.title));
+      var ex = String(it.excerpt || "").trim();
+      if (ex) box.appendChild(el("p", "dek", ex));
+      var by = el("div", "byline");
+      var img = document.createElement("img");
+      img.src = "/brand/mark.jpg";
+      img.alt = "";
+      by.appendChild(img);
+      var who = el("div");
+      who.appendChild(el("b", null, "KC Chikolwa"));
+      var d = fmtDate(it.created_at || it.published_at);
+      if (d) who.appendChild(document.createTextNode(" · " + d));
+      by.appendChild(who);
+      box.appendChild(by);
+      addCardActions(box, it, "", letterShareUrl(it));
+      appendPlaced(box, it.content || "", placementList(it));
+      appendPromo(box, it.book_promo);
+      appendAckSponsorship(box, it);
+      try {
+        setCanonical(letterShareUrl(it));
+        document.title = String(it.title || "Letter") + " — ID Luminescent Publishing";
+      } catch (e) { /* ignore */ }
+    }).catch(function (err) {
+      box.textContent = "";
+      var back = el("a", "crumb", "← Newsletter");
+      back.href = "/newsletter/";
+      box.appendChild(back);
+      box.appendChild(el("h1", null, "We could not load this letter"));
+      box.appendChild(el("p", "dek", friendlyApiError(err, "reflections")));
+    });
+  }
+
   var mode = window.API_MODE, box = document.getElementById("api-box");
   if (!box) return;
 
@@ -1123,10 +1190,7 @@
       var it = row.item;
       var kind = row.kind;
       var href = homeHref(it, kind);
-      // Card is a <div>, not an <a>: the title and the Read link are separate
-      // anchors, and nested anchors are invalid HTML.
       var card = el("div", "post api-card-stack");
-      // 1. Title
       if (href) {
         var titleLink = document.createElement("a");
         titleLink.href = href;
@@ -1137,10 +1201,8 @@
       } else {
         card.appendChild(el("h3", null, it.title));
       }
-      // 2. Date (keeps the Note / Article tag on the mixed feed)
       var date = dateEl(it, kind === "note" ? "Note" : "Article");
       if (date) card.appendChild(date);
-      // 3. Picture
       var pics = imageList(it);
       if (pics.length) {
         var thumb = document.createElement(href ? "a" : "div");
@@ -1157,10 +1219,8 @@
         fallback.textContent = kind === "note" ? "Note" : "Article";
         card.appendChild(fallback);
       }
-      // 4. Excerpt
       var ex = shortExcerpt(it);
       if (ex) card.appendChild(el("p", null, ex));
-      // 5. Read
       if (href) {
         var read = document.createElement("a");
         read.href = href;
@@ -1211,5 +1271,6 @@
   else if (mode === "article") initReader(box);
   else if (mode === "note") initNoteReader(box);
   else if (mode === "reflections") initReflections(box);
+  else if (mode === "letter") initLetterReader(box);
   else if (mode === "home") initHome(box);
 })();

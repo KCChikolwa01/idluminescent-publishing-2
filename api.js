@@ -18,7 +18,6 @@
     newsletter: API + "api/public/newsletter"
   };
 
-  /* Manually written pieces that already exist on the site: never repeated from the API. */
   var MANUAL = {
     notes: {
       slugs: ["welcome", "a-final-note-from-the-author"],
@@ -303,7 +302,7 @@
       + ".api-body h3.api-subhead{font-weight:800;font-size:21px;line-height:1.25;margin:1em 0 .4em;color:var(--ink,#2b2622)}"
       + ".api-body p.api-text{margin:0 0 1em;white-space:pre-line;overflow-wrap:anywhere;font-size:19px;line-height:1.6}"
       + ".api-body p.api-text strong{font-weight:800}"
-      + ".api-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:2px 0 0}"+ ".api-actions .api-read,.api-actions .btn,.api-actions .api-share,.api-actions .api-listen{margin:0}"+ ".api-listen-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 18px}"+ ".api-actions .api-listen-row{margin:0}"
+      + ".post.api-card-stack > .api-actions,.api-actions{display:flex !important;flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px;margin:4px 0 0}"+ ".api-actions .api-read,.api-actions .btn,.api-actions .api-share,.api-actions .api-listen{margin:0}"+ ".api-listen-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 18px}"+ ".api-actions .api-listen-row{margin:0}"
       + ".api-listen{appearance:none;font-family:var(--sans,Inter,Arial,sans-serif);font-size:13px;font-weight:800;color:#f6f1e6;background:#5b3f2a;border:none;border-radius:999px;padding:9px 16px;cursor:pointer}"
       + ".api-listen:hover{background:#46301f}"
       + ".api-listen.is-on{background:#8a5a2b}"

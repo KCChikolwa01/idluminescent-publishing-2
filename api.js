@@ -301,9 +301,10 @@
       + ".post .api-thumb img{width:100%;height:100%;object-fit:cover;aspect-ratio:1.618 / 1;display:block}"
       + ".post.api-card-stack .api-thumb-fallback{display:flex;align-items:center;justify-content:center;height:auto;font-family:var(--sans,Inter,Arial,sans-serif);font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#6b5e4e}"
       + ".post.api-card-stack .api-read{align-self:flex-start;margin-top:0}"
-      + ".api-actions{display:flex !important;flex-direction:row;flex-wrap:wrap;align-items:center;gap:var(--s1,13px);margin:var(--s2,21px) 0 0}"
-      + ".api-actions > *{margin:0 !important}"
-      + ".api-actions .btn,.api-actions .api-read,.api-actions .api-share,.api-actions .api-listen,.api-listen-row .api-listen{display:inline-flex;align-items:center;justify-content:center;min-height:var(--s3,34px);padding:0 var(--s2,21px);border-radius:var(--s3,34px);font:800 13px/1 var(--sans,Inter,Arial,sans-serif);letter-spacing:.02em;box-sizing:border-box;margin:0 !important}"
+      + ".api-actions{display:flex !important;flex-direction:row !important;flex-wrap:wrap !important;align-items:center !important;gap:var(--s1,13px) 0 !important;margin:var(--s2,21px) 0 0 !important}"
+      + ".api-actions > *{margin:0 !important;flex:0 0 auto !important}"
+      + ".api-actions > * + *{margin-left:var(--s1,13px) !important}"
+      + ".api-actions .btn,.api-actions .api-read,.api-actions .api-share,.api-actions .api-listen,.api-listen-row .api-listen{display:inline-flex !important;align-items:center !important;justify-content:center !important;min-height:var(--s3,34px) !important;padding:0 var(--s2,21px) !important;border-radius:var(--s3,34px) !important;font:800 13px/1 var(--sans,Inter,Arial,sans-serif) !important;letter-spacing:.02em !important;box-sizing:border-box !important;margin:0 !important;width:auto !important;max-width:100% !important;white-space:nowrap !important;text-decoration:none !important;float:none !important}"
       + ".api-share{appearance:none;color:var(--flame,#8a5a32);background:transparent;border:1px solid var(--line,#c4b39a);cursor:pointer}"
       + ".api-share:hover{background:var(--wash,#f6f1e6)}"
       + ".post .btn{margin-top:var(--s2,21px)}"
@@ -750,8 +751,9 @@
   }
 
   // One φ-spaced row of actions: Read · Listen · Share.
-  // Every button shares the same 34px height, 21px side padding and 13px gap,
-  // so the row never reflows into ragged, unevenly spaced controls.
+  // Spacing comes from margin-left on each sibling, not from `gap`, so the
+  // buttons stay 13px apart even if the site stylesheet wins the `display`
+  // on this row and the children lay out inline instead of as flex items.
   function addCardActions(parent, it, href, shareUrl) {
     var row = el("div", "api-actions");
     if (href) {
@@ -796,7 +798,7 @@
       var href = noteHref(it);
       var card = el("div", "post api-card-stack");
       // Children are appended straight into the flex-stack card (no wrapper),
-      // so the card itself is the column that owns the 10px gap.
+      // so the card itself is the column that owns the 13px gap.
       var body = card;
       if (href) {
         var titleLink = document.createElement("a");
@@ -944,7 +946,7 @@
       var href = articleHref(it);
       var card = el("div", "post api-card-stack");
       // Children are appended straight into the flex-stack card (no wrapper),
-      // so the card itself is the column that owns the 10px gap.
+      // so the card itself is the column that owns the 13px gap.
       var body = card;
       if (href) {
         var titleLink = document.createElement("a");
@@ -1214,7 +1216,7 @@
     var a2 = document.createElement("a");
     a2.href = "/articles/";
     a2.className = "btn btn-line btn-sm";
-    a2.style.marginLeft = "10px";
+    a2.style.marginLeft = "13px";
     a2.textContent = "All articles";
     more.appendChild(a1);
     more.appendChild(a2);

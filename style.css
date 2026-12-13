@@ -1074,3 +1074,153 @@ body:has(.pagehead) .prose h3 {
 :is(.post-page p, .post-page .api-body, .post-page .api-list-items, .api-note, .api-note .api-text) a[href*="idluminescent.co.za"][href*="/books/"]::after {
   content: "Read the Book →";
 }
+
+
+/* ==========================================================================
+   Feed cards — notes, articles, homepage latest
+   Image on top when available. Title keeps existing type. Excerpt spaced below.
+   ========================================================================== */
+
+.api-list .post.api-feed-card,
+.post.api-feed-card {
+  display: flex !important;
+  flex-direction: column !important;
+  grid-template-columns: none !important;
+  gap: 0 !important;
+  margin: 0 0 var(--s3);
+  padding: 0 !important;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fbf8f0;
+  overflow: hidden;
+  text-decoration: none;
+  position: relative;
+}
+
+.api-list .post.api-feed-card .api-thumb,
+.post.api-feed-card .api-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: #efe8da;
+  min-height: 0;
+  flex: 0 0 auto;
+}
+
+.api-list .post.api-feed-card .api-thumb img,
+.post.api-feed-card .api-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.api-feed-card .api-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 18px 20px 20px;
+  position: relative;
+  z-index: 1;
+}
+
+.api-feed-card .api-card-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: "Inter", system-ui, sans-serif;
+  margin: 0 0 12px;
+}
+
+.api-feed-card .api-card-brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+
+.api-feed-card .api-card-brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.api-feed-card .api-card-brand-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.api-feed-card .api-card-brand-meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.api-feed-card .api-card-title-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  margin: 0 0 12px;
+}
+
+/* Title stays as existing .post h3 — only clear spacing under it */
+.api-feed-card h3 {
+  margin: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.api-feed-card .api-card-sub {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--soft);
+  font-style: italic;
+}
+
+.api-feed-card .api-card-excerpt {
+  margin: 0 0 14px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--soft);
+  position: relative;
+  z-index: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-height: calc(1.55em * 4);
+}
+
+.api-feed-card .api-actions {
+  margin-top: 4px !important;
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 700px) {
+  .api-feed-card .api-card-body { padding: 14px 16px 16px; }
+  .api-feed-card .api-card-excerpt {
+    font-size: 15px;
+    -webkit-line-clamp: 5;
+    max-height: calc(1.55em * 5);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .api-list .post.api-feed-card,
+  .post.api-feed-card {
+    background: var(--wash);
+    border-color: var(--line);
+  }
+  .api-feed-card .api-thumb { background: #322b24; }
+}

@@ -59,11 +59,16 @@
 
   /* Document response time - NOT full page-load time. The beacon runs with
      defer, before the load event, so PerformanceNavigationTiming.duration is
-     still 0 at this point. responseEnd is final once the response arrives. */
+     still 0 at this point. responseEnd is final once the response arrives.
+     Falls back to the legacy performance.timing entry, which is still populated
+     in browsers that expose no navigation entry through getEntriesByType. */
   function loadMs() {
     try {
       var nav = performance.getEntriesByType("navigation")[0];
-      return nav && nav.responseEnd ? Math.round(nav.responseEnd) : 0;
+      if (nav && nav.responseEnd) return Math.round(nav.responseEnd);
+      var t = performance.timing;
+      if (t && t.responseEnd && t.navigationStart) return Math.round(t.responseEnd - t.navigationStart);
+      return 0;
     } catch (e) {
       return 0;
     }

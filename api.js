@@ -18,7 +18,6 @@
     newsletter: API + "api/public/newsletter"
   };
 
-  /* Manually written pieces that already exist on the site: never repeated from the API. */
   var MANUAL = {
     notes: {
       slugs: ["welcome", "a-final-note-from-the-author"],
@@ -104,7 +103,6 @@
     }
   }
 
-  /* Inline: **bold**, links. Safe (text nodes only). */
   function linkify(parent, text) {
     var str = String(text == null ? "" : text);
     var re = /(\*\*([^*]+)\*\*|https?:\/\/[^\s<>"']+)/g;
@@ -132,7 +130,6 @@
     if (last < str.length) parent.appendChild(document.createTextNode(str.slice(last)));
   }
 
-  /* Block: ## / ### headings, bullet lists (- or *), paragraphs. */
   function appendRichText(parent, content) {
     var raw = String(content || "").replace(/\r\n/g, "\n").trim();
     if (!raw) return;
@@ -255,8 +252,6 @@
     return "We could not load additional " + kind + " just now. The content already on this page is still here — please try again in a little while.";
   }
 
-  // Card date: a real <time> element so the date is machine-readable.
-  // `prefix` lets the mixed homepage feed keep its "Note · / Article ·" tag.
   function dateEl(it, prefix) {
     var raw = it.created_at || it.published_at || "";
     var label = fmtDate(raw);
@@ -299,6 +294,10 @@
       + ".post.api-card-stack .date{display:block;margin:0;font-family:var(--sans,Inter,Arial,sans-serif);font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--soft,#6b5e4e)}"
       + ".post .api-thumb{border-radius:13px;overflow:hidden;background:#efe8da;display:block;text-decoration:none;margin:0;width:100%;aspect-ratio:1.618 / 1}"
       + ".post .api-thumb img{width:100%;height:100%;object-fit:cover;aspect-ratio:1.618 / 1;display:block}"
+      + ".post.api-feed-card .api-thumb{position:relative}"
+      + ".post.api-feed-card .api-card-title-on{position:absolute;left:0;right:0;bottom:0;z-index:2;display:block;padding:55px 21px 13px;background:linear-gradient(to top,rgba(36,31,27,.38) 0%,rgba(36,31,27,.1) 58%,rgba(36,31,27,0) 100%);pointer-events:none}"
+      + ".post.api-feed-card .api-card-title-on h3{margin:0 !important;color:#fbf8f0 !important;background:transparent !important;font-size:26px;line-height:1.15;font-weight:800;text-shadow:0 1px 8px rgba(36,31,27,.4)}"
+      + ".api-feed-card .api-card-body{position:relative;z-index:1;background:transparent}"
       + ".post.api-card-stack .api-thumb-fallback{display:flex;align-items:center;justify-content:center;height:auto;font-family:var(--sans,Inter,Arial,sans-serif);font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#6b5e4e}"
       + ".post.api-card-stack .api-read{align-self:flex-start;margin-top:0}"
       + ".api-actions{display:flex !important;flex-direction:row !important;flex-wrap:wrap !important;align-items:center !important;gap:var(--s1,13px) 0 !important;margin:var(--s2,21px) 0 0 !important}"
@@ -481,7 +480,6 @@
     parent.appendChild(card);
   }
 
-  /* ---------- Acknowledgements & Sponsorship (optional credits) ---------- */
   function creditsHasText(v) { return typeof v === "string" && v.trim() !== ""; }
   function creditsSponsorHas(s) { return !!s && (creditsHasText(s.company_name) || creditsHasText(s.logo_url)); }
 
@@ -509,9 +507,6 @@
     return p;
   }
 
-  /* Appends the credits block to a publication container. Renders nothing when
-     all four fields are empty. Headings appear only when populated; the divider
-     only when both blocks show; a sponsor line only when it has a name/logo. */
   function appendAckSponsorship(parent, it) {
     if (!parent || !it) return;
     var ackMany = creditsHasText(it.ack_many_thanks) ? it.ack_many_thanks.trim() : "";
@@ -750,10 +745,6 @@
     parent.appendChild(row);
   }
 
-  // One φ-spaced row of actions: Read · Listen · Share.
-  // Spacing comes from margin-left on each sibling, not from `gap`, so the
-  // buttons stay 13px apart even if the site stylesheet wins the `display`
-  // on this row and the children lay out inline instead of as flex items.
   function addCardActions(parent, it, href, shareUrl) {
     var row = el("div", "api-actions");
     if (href) {
@@ -790,7 +781,6 @@
     return "https://idluminescent.co.za" + path;
   }
 
-
   function brandRow(it, kindLabel) {
     var row = el("div", "api-card-brand");
     var img = document.createElement("img");
@@ -812,28 +802,34 @@
   function buildFeedCard(it, href, kindLabel, shareUrl) {
     var card = el("div", "post api-card-stack api-feed-card");
     var pics = imageList(it);
+    function titleHeading() { return el("h3", null, it.title); }
     if (pics.length) {
       var thumbWrap = document.createElement(href ? "a" : "div");
       if (href) thumbWrap.href = href;
       thumbWrap.className = "api-thumb";
-      thumbWrap.setAttribute("aria-hidden", pics.length ? "false" : "true");
       var img = document.createElement("img");
       img.src = pics[0];
-      img.alt = String(it.title || "");
+      img.alt = "";
       img.loading = "lazy";
       thumbWrap.appendChild(img);
+      var cap = document.createElement("span");
+      cap.className = "api-card-title-on";
+      cap.appendChild(titleHeading());
+      thumbWrap.appendChild(cap);
       card.appendChild(thumbWrap);
     }
     var body = el("div", "api-card-body");
     body.appendChild(brandRow(it, kindLabel));
-    if (href) {
-      var titleLink = document.createElement("a");
-      titleLink.href = href;
-      titleLink.className = "api-card-title-link";
-      titleLink.appendChild(el("h3", null, it.title));
-      body.appendChild(titleLink);
-    } else {
-      body.appendChild(el("h3", null, it.title));
+    if (!pics.length) {
+      if (href) {
+        var titleLink = document.createElement("a");
+        titleLink.href = href;
+        titleLink.className = "api-card-title-link";
+        titleLink.appendChild(titleHeading());
+        body.appendChild(titleLink);
+      } else {
+        body.appendChild(titleHeading());
+      }
     }
     var subtitle = String(it.subtitle || it.subheading || it.dek || "").trim();
     if (subtitle) body.appendChild(el("p", "api-card-sub", subtitle));
@@ -1064,8 +1060,6 @@
     parent.appendChild(box);
   }
 
-  /* Related Reading: inject /related.js exactly once, and give any renderer a
-     slot to fill. The script renders nothing when there are no links. */
   function ensureRelatedScript() {
     if (window.LumineRelated || document.querySelector('script[src="/related.js"]')) return;
     var script = document.createElement("script");

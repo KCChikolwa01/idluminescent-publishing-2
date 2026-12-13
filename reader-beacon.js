@@ -5,10 +5,13 @@
  * Injected on every HTML page by functions/_middleware.js.
  *
  * Sends to https://api.idluminescent.co.za/api/events:
- *   page_view   on load   - path, referrer origin, document response time
- *   book_click  on click  - internal /books/ links and retailer links
- *   outbound    on click  - any other link leaving the site
- *   subscribe   on demand - window.idlTrack("subscribe")
+ *   page_view      on load   - path, referrer origin, document response time
+ *   book_click     on click  - internal /books/ links and retailer links
+ *   outbound       on click  - any other link leaving the site
+ *   subscribe      on demand - window.idlTrack("subscribe")
+ *   read_time      article/note pages - active seconds milestone
+ *   scroll_depth   article/note pages - content scroll milestone
+ *   read_summary   article/note pages - total active time and max scroll
  *
  * Identity model - no persistent server-side visitor identifier exists:
  *   - The server derives a daily-rotating hash from IP + user agent. It changes
@@ -20,6 +23,14 @@
  *   - The referrer is reduced to its origin, so no search query, path or token
  *     from the referring page ever leaves the browser.
  *   - Honours Do Not Track.
+ *
+ * Reading engagement:
+ *   - Active time accumulates only while the tab is visible and foregrounded.
+ *     It pauses on tab change, minimise and page hide.
+ *   - Scroll depth is measured against the article or note content container,
+ *     not the whole page.
+ *   - Each milestone is sent at most once per page view.
+ *   - A summary is sent when the page is hidden or unloaded.
  *
  * All comments are ASCII so the file cannot be corrupted by an encoding
  * mismatch between editor and server.
@@ -60,8 +71,7 @@
   /* Document response time - NOT full page-load time. The beacon runs with
      defer, before the load event, so PerformanceNavigationTiming.duration is
      still 0 at this point. responseEnd is final once the response arrives.
-     Falls back to the legacy performance.timing entry, which is still populated
-     in browsers that expose no navigation entry through getEntriesByType. */
+     Falls back to the legacy performance.timing entry. */
   function loadMs() {
     try {
       var nav = performance.getEntriesByType("navigation")[0];
@@ -116,6 +126,7 @@
     };
     if (extra && extra.target) payload.target = String(extra.target).slice(0, 300);
     if (extra && typeof extra.loadMs === "number") payload.loadMs = extra.loadMs;
+    if (extra && typeof extra.maxScroll === "number") payload.maxScroll = extra.maxScroll;
     return payload;
   }
 
@@ -178,4 +189,139 @@
     if (type !== "subscribe" && type !== "outbound") return;
     send(base(type, extra));
   };
+
+  /* ---------------------------------------------------------------------
+   * Reading engagement - article and note pages only.
+   * ------------------------------------------------------------------- */
+  var path = location.pathname;
+  var isContentPage = (path.indexOf("/articles/") === 0 && path !== "/articles/") ||
+                      (path.indexOf("/notes/") === 0 && path !== "/notes/");
+  if (!isContentPage) return;
+
+  /* The article or note body. Tried in order; the first match wins. */
+  var CONTENT_SELECTORS = [
+    "[data-reading-content]",
+    "article .article-body",
+    "article .post-body",
+    "article .entry-content",
+    ".article-body",
+    ".post-body",
+    ".note-body",
+    "article",
+    "main"
+  ];
+
+  function contentRoot() {
+    for (var i = 0; i < CONTENT_SELECTORS.length; i++) {
+      var node = document.querySelector(CONTENT_SELECTORS[i]);
+      if (node && node.offsetHeight > 200) return node;
+    }
+    return null;
+  }
+
+  var root = contentRoot();
+  if (!root) return;
+
+  var TIME_MILESTONES = [15, 30, 60, 120];
+  var SCROLL_MILESTONES = [25, 50, 75, 90, 100];
+
+  var activeMs = 0;
+  var lastTick = null;
+  var running = false;
+  var maxScroll = 0;
+  var sentTime = {};
+  var sentScroll = {};
+  var summarySent = false;
+
+  function startTimer() {
+    if (running) return;
+    running = true;
+    lastTick = Date.now();
+  }
+
+  function stopTimer() {
+    if (!running) return;
+    activeMs += Date.now() - lastTick;
+    running = false;
+    lastTick = null;
+  }
+
+  /* How far through the content container the reader has reached. */
+  function scrollPct() {
+    try {
+      var rect = root.getBoundingClientRect();
+      var top = rect.top + (window.pageYOffset || document.documentElement.scrollTop || 0);
+      var height = root.offsetHeight;
+      if (!height) return 0;
+      var viewportBottom = (window.pageYOffset || 0) + (window.innerHeight || 0);
+      var seen = viewportBottom - top;
+      return Math.max(0, Math.min(100, Math.round((seen / height) * 100)));
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  function checkMilestones() {
+    var seconds = Math.floor(activeMs / 1000);
+    for (var i = 0; i < TIME_MILESTONES.length; i++) {
+      var m = TIME_MILESTONES[i];
+      if (seconds >= m && !sentTime[m]) {
+        sentTime[m] = true;
+        send(base("read_time", { target: String(m), loadMs: activeMs }));
+      }
+    }
+
+    var pct = scrollPct();
+    if (pct > maxScroll) maxScroll = pct;
+    for (var j = 0; j < SCROLL_MILESTONES.length; j++) {
+      var s = SCROLL_MILESTONES[j];
+      if (maxScroll >= s && !sentScroll[s]) {
+        sentScroll[s] = true;
+        send(base("scroll_depth", { target: String(s), loadMs: activeMs }));
+      }
+    }
+  }
+
+  function flushSummary() {
+    if (summarySent) return;
+    summarySent = true;
+    var payload = base("read_summary", { loadMs: activeMs, maxScroll: maxScroll });
+    if (maxScroll >= 100) payload.target = "end";
+    send(payload);
+  }
+
+  /* Five-second tick: enough resolution for the milestones, far below one
+     request per second. */
+  setInterval(function () {
+    if (running) checkMilestones();
+  }, 5000);
+
+  /* Scroll is checked on a throttle so fast readers still register depth. */
+  var scrollQueued = false;
+  window.addEventListener("scroll", function () {
+    if (scrollQueued || !running) return;
+    scrollQueued = true;
+    setTimeout(function () {
+      scrollQueued = false;
+      checkMilestones();
+    }, 1000);
+  }, { passive: true });
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") {
+      startTimer();
+    } else {
+      stopTimer();
+      checkMilestones();
+      flushSummary();
+    }
+  });
+
+  window.addEventListener("pagehide", function () {
+    stopTimer();
+    checkMilestones();
+    flushSummary();
+  });
+
+  if (document.visibilityState === "visible") startTimer();
 })();

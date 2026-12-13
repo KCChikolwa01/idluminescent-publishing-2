@@ -212,11 +212,29 @@
   ];
 
   function contentRoot() {
+    /* 1. Explicit selectors first. */
     for (var i = 0; i < CONTENT_SELECTORS.length; i++) {
       var node = document.querySelector(CONTENT_SELECTORS[i]);
       if (node && node.offsetHeight > 200) return node;
     }
-    return null;
+    /* 2. Fallback: the element carrying the most paragraph text. This finds the
+       article body even when the markup has no semantic wrapper, and avoids
+       measuring scroll against the whole page. */
+    var best = null;
+    var bestLength = 0;
+    var candidates = document.querySelectorAll("main div, main article, article div, body div");
+    for (var j = 0; j < candidates.length; j++) {
+      var el = candidates[j];
+      if (el.offsetHeight <= 200) continue;
+      var paragraphs = el.querySelectorAll("p");
+      if (paragraphs.length < 3) continue;
+      var length = 0;
+      for (var k = 0; k < paragraphs.length; k++) {
+        length += (paragraphs[k].textContent || "").length;
+      }
+      if (length > bestLength) { bestLength = length; best = el; }
+    }
+    return best;
   }
 
   var root = contentRoot();
@@ -290,22 +308,8 @@
     send(payload);
   }
 
-  /* Five-second tick: enough resolution for the milestones, far below one
-     request per second. */
-  setInterval(function () {
-    if (running) checkMilestones();
-  }, 5000);
-
-  /* Scroll is checked on a throttle so fast readers still register depth. */
-  var scrollQueued = false;
-  window.addEventListener("scroll", function () {
-    if (scrollQueued || !running) return;
-    scrollQueued = true;
-    setTimeout(function () {
-      scrollQueued = false;
-      checkMilestones();
-    }, 1000);
-  }, { passive: true });
+  /* Start only when the tab is actually visible. */
+  if (document.visibilityState === "visible") startTimer();
 
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible") {
@@ -323,5 +327,18 @@
     flushSummary();
   });
 
-  if (document.visibilityState === "visible") startTimer();
+  /* Milestones are evaluated every few seconds, never on every tick. */
+  setInterval(function () {
+    if (running) checkMilestones();
+  }, 5000);
+
+  /* Scroll is checked on a short throttle so milestones land promptly. */
+  var scrollTimer = null;
+  window.addEventListener("scroll", function () {
+    if (scrollTimer) return;
+    scrollTimer = setTimeout(function () {
+      scrollTimer = null;
+      if (running) checkMilestones();
+    }, 500);
+  }, { passive: true });
 })();

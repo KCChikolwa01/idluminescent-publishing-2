@@ -790,50 +790,66 @@
     return "https://idluminescent.co.za" + path;
   }
 
+
+  function brandRow(it, kindLabel) {
+    var row = el("div", "api-card-brand");
+    var img = document.createElement("img");
+    img.src = "/brand/mark.jpg";
+    img.alt = "";
+    img.className = "api-card-brand-mark";
+    row.appendChild(img);
+    var copy = el("div", "api-card-brand-copy");
+    copy.appendChild(el("span", "api-card-brand-name", "ID Luminescent Publishing"));
+    var metaBits = [];
+    if (kindLabel) metaBits.push(kindLabel);
+    var d = fmtDate(it.created_at || it.published_at);
+    if (d) metaBits.push(d);
+    if (metaBits.length) copy.appendChild(el("span", "api-card-brand-meta", metaBits.join(" · ")));
+    row.appendChild(copy);
+    return row;
+  }
+
+  function buildFeedCard(it, href, kindLabel, shareUrl) {
+    var card = el("div", "post api-card-stack api-feed-card");
+    var pics = imageList(it);
+    if (pics.length) {
+      var thumbWrap = document.createElement(href ? "a" : "div");
+      if (href) thumbWrap.href = href;
+      thumbWrap.className = "api-thumb";
+      thumbWrap.setAttribute("aria-hidden", pics.length ? "false" : "true");
+      var img = document.createElement("img");
+      img.src = pics[0];
+      img.alt = String(it.title || "");
+      img.loading = "lazy";
+      thumbWrap.appendChild(img);
+      card.appendChild(thumbWrap);
+    }
+    var body = el("div", "api-card-body");
+    body.appendChild(brandRow(it, kindLabel));
+    if (href) {
+      var titleLink = document.createElement("a");
+      titleLink.href = href;
+      titleLink.className = "api-card-title-link";
+      titleLink.appendChild(el("h3", null, it.title));
+      body.appendChild(titleLink);
+    } else {
+      body.appendChild(el("h3", null, it.title));
+    }
+    var subtitle = String(it.subtitle || it.subheading || it.dek || "").trim();
+    if (subtitle) body.appendChild(el("p", "api-card-sub", subtitle));
+    var ex = shortExcerpt(it);
+    if (ex) body.appendChild(el("p", "api-card-excerpt", ex));
+    if (href || shareUrl) addCardActions(body, it, href || "", shareUrl || href || "");
+    card.appendChild(body);
+    return card;
+  }
+
   function renderNotes(box, items) {
     box.textContent = "";
     var head = el("p", "label", "More notes");
     box.appendChild(head);
     items.forEach(function (it) {
-      var href = noteHref(it);
-      var card = el("div", "post api-card-stack");
-      // Children are appended straight into the flex-stack card (no wrapper),
-      // so the card itself is the column that owns the 13px gap.
-      var body = card;
-      if (href) {
-        var titleLink = document.createElement("a");
-        titleLink.href = href;
-        titleLink.style.textDecoration = "none";
-        titleLink.style.color = "inherit";
-        titleLink.appendChild(el("h3", null, it.title));
-        body.appendChild(titleLink);
-      } else {
-        body.appendChild(el("h3", null, it.title));
-      }
-      var subtitle = String(it.subtitle || it.subheading || it.dek || "").trim();
-      if (subtitle) body.appendChild(el("p", "api-card-sub", subtitle));
-      // 2. Date
-      var date = dateEl(it);
-      if (date) body.appendChild(date);
-      // 3. Picture
-      var pics = imageList(it);
-      if (pics.length) {
-        var thumbWrap = document.createElement(href ? "a" : "div");
-        if (href) thumbWrap.href = href;
-        thumbWrap.className = "api-thumb";
-        var img = document.createElement("img");
-        img.src = pics[0];
-        img.alt = "";
-        img.loading = "lazy";
-        thumbWrap.appendChild(img);
-        body.appendChild(thumbWrap);
-      }
-      // 4. Excerpt
-      var ex = shortExcerpt(it);
-      if (ex) body.appendChild(el("p", null, ex));
-      // 5. Actions — Read · Listen · Share in a single φ-spaced row
-      addCardActions(body, it, href, noteShareUrl(it));
-      box.appendChild(card);
+      box.appendChild(buildFeedCard(it, noteHref(it), "Note", noteShareUrl(it)));
     });
   }
 
@@ -943,45 +959,7 @@
     var head = el("p", "label", "More articles");
     box.appendChild(head);
     items.forEach(function (it) {
-      var href = articleHref(it);
-      var card = el("div", "post api-card-stack");
-      // Children are appended straight into the flex-stack card (no wrapper),
-      // so the card itself is the column that owns the 13px gap.
-      var body = card;
-      if (href) {
-        var titleLink = document.createElement("a");
-        titleLink.href = href;
-        titleLink.style.textDecoration = "none";
-        titleLink.style.color = "inherit";
-        titleLink.appendChild(el("h3", null, it.title));
-        body.appendChild(titleLink);
-      } else {
-        body.appendChild(el("h3", null, it.title));
-      }
-      var subtitle = String(it.subtitle || it.subheading || it.dek || "").trim();
-      if (subtitle) body.appendChild(el("p", "api-card-sub", subtitle));
-      // 2. Date
-      var date = dateEl(it);
-      if (date) body.appendChild(date);
-      // 3. Picture
-      var pics = imageList(it);
-      if (pics.length) {
-        var thumbWrap = document.createElement(href ? "a" : "div");
-        if (href) thumbWrap.href = href;
-        thumbWrap.className = "api-thumb";
-        var img = document.createElement("img");
-        img.src = pics[0];
-        img.alt = "";
-        img.loading = "lazy";
-        thumbWrap.appendChild(img);
-        body.appendChild(thumbWrap);
-      }
-      // 4. Excerpt
-      var ex = shortExcerpt(it);
-      if (ex) body.appendChild(el("p", null, ex));
-      // 5. Actions — Read · Listen · Share in a single φ-spaced row
-      addCardActions(body, it, href, articleShareUrl(it));
-      box.appendChild(card);
+      box.appendChild(buildFeedCard(it, articleHref(it), "Article", articleShareUrl(it)));
     });
   }
 
@@ -1160,52 +1138,9 @@
       var it = row.item;
       var kind = row.kind;
       var href = homeHref(it, kind);
-      // Card is a <div>, not an <a>: the title and the Read link are separate
-      // anchors, and nested anchors are invalid HTML.
-      var card = el("div", "post api-card-stack");
-      // 1. Title
-      if (href) {
-        var titleLink = document.createElement("a");
-        titleLink.href = href;
-        titleLink.style.textDecoration = "none";
-        titleLink.style.color = "inherit";
-        titleLink.appendChild(el("h3", null, it.title));
-        card.appendChild(titleLink);
-      } else {
-        card.appendChild(el("h3", null, it.title));
-      }
-      // 2. Date (keeps the Note / Article tag on the mixed feed)
-      var date = dateEl(it, kind === "note" ? "Note" : "Article");
-      if (date) card.appendChild(date);
-      // 3. Picture
-      var pics = imageList(it);
-      if (pics.length) {
-        var thumb = document.createElement(href ? "a" : "div");
-        if (href) thumb.href = href;
-        thumb.className = "api-thumb";
-        var img = document.createElement("img");
-        img.src = pics[0];
-        img.alt = "";
-        img.loading = "lazy";
-        thumb.appendChild(img);
-        card.appendChild(thumb);
-      } else {
-        var fallback = el("div", "thumb " + (kind === "note" ? "t1" : "t2") + " api-thumb api-thumb-fallback");
-        fallback.textContent = kind === "note" ? "Note" : "Article";
-        card.appendChild(fallback);
-      }
-      // 4. Excerpt
-      var ex = shortExcerpt(it);
-      if (ex) card.appendChild(el("p", null, ex));
-      // 5. Read
-      if (href) {
-        var read = document.createElement("a");
-        read.href = href;
-        read.className = "btn btn-line btn-sm api-read";
-        read.textContent = "Read";
-        card.appendChild(read);
-      }
-      box.appendChild(card);
+      var label = kind === "note" ? "Note" : "Article";
+      var share = kind === "note" ? noteShareUrl(it) : articleShareUrl(it);
+      box.appendChild(buildFeedCard(it, href, label, share));
     });
     var more = el("p");
     more.style.marginTop = "21px";

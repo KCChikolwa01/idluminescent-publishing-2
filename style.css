@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap');
 /* ID Luminescent Publishing — elegant literary theme
    Warm ivory / soft cream · muted gold · deep brown / charcoal
    Golden-ratio spacing preserved. Solid colours, no neon or glow.
@@ -814,4 +815,157 @@ a { color: inherit; }
 
 .api-note a[href*="/books/"]::after {
   content: "Read the Book →";
+}
+
+
+/* ==========================================================================
+   Editorial reading surfaces — Substack-inspired typography
+   Scope only: article/note readers, articles/notes listing excerpts,
+   newsletter content. Homepage, books, nav, header, footer unchanged.
+   No colour values. Append-only.
+   ========================================================================== */
+
+/* Body text on full reading surfaces */
+:is(.post-page, .post-page .api-body, .api-note) {
+  font-family: "Literata", Georgia, serif;
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+:is(.post-page, .post-page .api-body, .api-note) p,
+.post-page .api-body p.api-text,
+.post-page p.api-text,
+.api-note p.api-text,
+.api-note p {
+  font-family: "Literata", Georgia, serif;
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+/* Article / note titles */
+.post-page > h1,
+.post-page#api-box > h1 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 40px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Section headings inside reading body */
+:is(.post-page, .post-page .api-body, .api-note) :is(h2, h2.api-subhead, .api-subhead) {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 29px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Smaller headings inside reading body */
+:is(.post-page, .post-page .api-body, .api-note) h3 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 24px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+/* Standfirst / subtitle on readers */
+.post-page > .dek,
+.post-page#api-box > .dek {
+  font-family: "Literata", Georgia, serif;
+  font-size: 19px;
+  line-height: 1.7;
+  font-style: italic;
+}
+
+/* Listing excerpts on articles/notes/newsletter indexes only (not homepage) */
+body:has(.pagehead) .api-list .post,
+body:has(.pagehead) .api-list .api-note {
+  font-family: "Literata", Georgia, serif;
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+body:has(.pagehead) .api-list .post p,
+body:has(.pagehead) .api-list .api-note p {
+  font-family: "Literata", Georgia, serif;
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+body:has(.pagehead) .api-list .post h3,
+body:has(.pagehead) .api-list .api-note h3 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+/* Newsletter page intro prose */
+body:has(.pagehead) .prose,
+body:has(.pagehead) .prose p {
+  font-family: "Literata", Georgia, serif;
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+body:has(.pagehead) .prose h2 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 29px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+body:has(.pagehead) .prose h3 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 24px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+/* Keep interface chrome on Inter inside reading containers */
+:is(
+  .post-page,
+  .post-page .api-body,
+  .api-note,
+  body:has(.pagehead) .api-list .post,
+  body:has(.pagehead) .api-list .api-note,
+  body:has(.pagehead) .prose
+) :is(.btn, button, .meta, .byline, .tag, time, .date, .crumb, .label, .api-share, .api-listen, .api-actions, .api-listen-row) {
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+@media (max-width: 700px) {
+  :is(.post-page, .post-page .api-body, .api-note) {
+    font-size: 17px;
+  }
+
+  :is(.post-page, .post-page .api-body, .api-note) p,
+  .post-page .api-body p.api-text,
+  .post-page p.api-text,
+  .api-note p.api-text,
+  .api-note p,
+  body:has(.pagehead) .api-list .post p,
+  body:has(.pagehead) .api-list .api-note p,
+  body:has(.pagehead) .prose,
+  body:has(.pagehead) .prose p {
+    font-size: 17px;
+  }
+
+  .post-page > h1,
+  .post-page#api-box > h1 {
+    font-size: 34px;
+  }
+
+  :is(.post-page, .post-page .api-body, .api-note) :is(h2, h2.api-subhead, .api-subhead),
+  body:has(.pagehead) .prose h2 {
+    font-size: 26px;
+  }
+
+  :is(.post-page, .post-page .api-body, .api-note) h3,
+  body:has(.pagehead) .api-list .post h3,
+  body:has(.pagehead) .api-list .api-note h3,
+  body:has(.pagehead) .prose h3 {
+    font-size: 22px;
+  }
 }

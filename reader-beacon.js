@@ -5,7 +5,7 @@
  * Injected on every HTML page by functions/_middleware.js.
  *
  * Sends to https://api.idluminescent.co.za/api/events:
- *   page_view   on load   — path, referrer origin, load time
+ *   page_view   on load   — path, referrer origin, document response time
  *   book_click  on click  — internal /books/ links and retailer links
  *   outbound    on click  — any other link leaving the site
  *   subscribe   on demand — window.idlTrack("subscribe")
@@ -54,10 +54,13 @@
     }
   }
 
+  /* Document response time — NOT full page-load time. The beacon runs with
+     defer, before the load event, so PerformanceNavigationTiming.duration is
+     still 0 at this point. responseEnd is final once the response arrives. */
   function loadMs() {
     try {
       var nav = performance.getEntriesByType("navigation")[0];
-      return nav && nav.duration ? Math.round(nav.duration) : 0;
+      return nav && nav.responseEnd ? Math.round(nav.responseEnd) : 0;
     } catch (e) {
       return 0;
     }

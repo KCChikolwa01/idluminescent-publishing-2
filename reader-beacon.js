@@ -1,16 +1,16 @@
-/* ID Luminescent — first-party reader beacon.
+/* ID Luminescent - first-party reader beacon.
  *
  * Repository path: reader-beacon.js  (repository root)
  * Served at:      https://idluminescent.co.za/reader-beacon.js
  * Injected on every HTML page by functions/_middleware.js.
  *
  * Sends to https://api.idluminescent.co.za/api/events:
- *   page_view   on load   — path, referrer origin, document response time
- *   book_click  on click  — internal /books/ links and retailer links
- *   outbound    on click  — any other link leaving the site
- *   subscribe   on demand — window.idlTrack("subscribe")
+ *   page_view   on load   - path, referrer origin, document response time
+ *   book_click  on click  - internal /books/ links and retailer links
+ *   outbound    on click  - any other link leaving the site
+ *   subscribe   on demand - window.idlTrack("subscribe")
  *
- * Identity model — no persistent server-side visitor identifier exists:
+ * Identity model - no persistent server-side visitor identifier exists:
  *   - The server derives a daily-rotating hash from IP + user agent. It changes
  *     every UTC day and cannot link a reader across days.
  *   - sessionStorage holds a random UUID that expires with the browser tab. It
@@ -20,6 +20,9 @@
  *   - The referrer is reduced to its origin, so no search query, path or token
  *     from the referring page ever leaves the browser.
  *   - Honours Do Not Track.
+ *
+ * All comments are ASCII so the file cannot be corrupted by an encoding
+ * mismatch between editor and server.
  */
 (function () {
   var ENDPOINT = "https://api.idluminescent.co.za/api/events";
@@ -54,7 +57,7 @@
     }
   }
 
-  /* Document response time — NOT full page-load time. The beacon runs with
+  /* Document response time - NOT full page-load time. The beacon runs with
      defer, before the load event, so PerformanceNavigationTiming.duration is
      still 0 at this point. responseEnd is final once the response arrives. */
   function loadMs() {
@@ -66,7 +69,7 @@
     }
   }
 
-  /* Session UUID — sessionStorage only. Expires with the tab. */
+  /* Session UUID - sessionStorage only. Expires with the tab. */
   function sessionId() {
     try {
       var key = "idl_session";
@@ -82,7 +85,7 @@
     }
   }
 
-  /* Returning flag — localStorage boolean only. Read before setting. */
+  /* Returning flag - localStorage boolean only. Read before setting. */
   function returningFlag() {
     try {
       var key = "idl_seen";

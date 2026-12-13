@@ -7,8 +7,8 @@
  * Sends to https://api.idluminescent.co.za/api/events:
  *   page_view   on load   — path, referrer origin, load time
  *   book_click  on click  — internal /books/ links and retailer links
- *   outbound    on click  — any other external link
- *   subscribe   on demand — call window.idlTrack("subscribe") after success
+ *   outbound    on click  — any other link leaving the site
+ *   subscribe   on demand — window.idlTrack("subscribe")
  *
  * Identity model — no persistent server-side visitor identifier exists:
  *   - The server derives a daily-rotating hash from IP + user agent. It changes
@@ -23,7 +23,9 @@
  */
 (function () {
   var ENDPOINT = "https://api.idluminescent.co.za/api/events";
-  var HOST = location.hostname;
+
+  /* Apex and www are the same site. Any other host counts as outbound. */
+  var INTERNAL_HOSTS = ["idluminescent.co.za", "www.idluminescent.co.za"];
 
   if (navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.msDoNotTrack === "1") {
     return;
@@ -106,37 +108,61 @@
     return payload;
   }
 
-  send(base("page_view", { loadMs: loadMs() }));
+  /* Resolve relative, root-relative, protocol-relative and absolute hrefs. */
+  function resolve(href) {
+    try {
+      return new URL(href, location.href);
+    } catch (e) {
+      return null;
+    }
+  }
 
-  /* Book interest: internal /books/ links and external retailer links. */
+  function isInternal(url) {
+    if (!url) return false;
+    var host = String(url.hostname || "").toLowerCase();
+    return INTERNAL_HOSTS.indexOf(host) !== -1;
+  }
+
+  /* Recognised book retailers, matched against the raw href. */
   var RETAILER = /amazon\.|takealot\.|exclusivebooks\.|loot\.co\.za|bookdepository\.|kobo\.|barnesandnoble\./;
+
+  /* A book link is either a retailer link, or an internal /books/ path in any
+     URL form: "/books/x", "books/x", "//host/books/x", "https://host/books/x". */
+  function isBookLink(href, url) {
+    if (RETAILER.test(href)) return true;
+    if (!isInternal(url)) return false;
+    var pathname = url.pathname;
+    return pathname === "/books" || pathname === "/books/" || pathname.indexOf("/books/") === 0;
+  }
+
+  send(base("page_view", { loadMs: loadMs() }));
 
   document.addEventListener("click", function (event) {
     var link = event.target && event.target.closest ? event.target.closest("a[href]") : null;
     if (!link) return;
+
     var href = link.getAttribute("href") || "";
     if (!href || href.charAt(0) === "#") return;
     if (href.indexOf("mailto:") === 0 || href.indexOf("tel:") === 0) return;
 
-    /* Book links take precedence so a retailer link is never counted twice. */
-    if (href.indexOf("/books/") === 0 || RETAILER.test(href)) {
+    var url = resolve(href);
+
+    /* Book links take precedence, so a retailer link is never counted twice. */
+    if (isBookLink(href, url)) {
       send(base("book_click", { target: href }));
       return;
     }
 
-    /* Outbound: any other link leaving this host. */
-    try {
-      var url = new URL(href, location.href);
-      if (url.hostname && url.hostname !== HOST && url.hostname !== "www." + HOST) {
-        send(base("outbound", { target: href }));
-      }
-    } catch (e) { /* ignore unparseable hrefs */ }
+    /* Outbound: resolved to a host that is not this site. */
+    if (url && !isInternal(url)) {
+      send(base("outbound", { target: href }));
+    }
   }, true);
 
-  /* Called by the newsletter page after a successful subscription, e.g.
-   *   if (window.idlTrack) window.idlTrack("subscribe");
-   * Only subscribe and outbound are accepted here, so this cannot be used to
-   * forge page views or book clicks. */
+  /* Available for a future custom newsletter form. The current Sender.net
+   * embed cannot call this, because it submits inside its own context.
+   * Only subscribe and outbound are accepted, so this cannot forge page views
+   * or book clicks. */
   window.idlTrack = function (type, extra) {
     if (type !== "subscribe" && type !== "outbound") return;
     send(base(type, extra));

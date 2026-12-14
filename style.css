@@ -37,7 +37,7 @@ body {
 }
 img { max-width: 100%; display: block; }
 a { color: inherit; }
-.wrap { max-width: 1100px; margin: 0 auto; padding: 0 var(--s3); }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 var(--s3); }
 
 /* ---------- top bar ---------- */
 .bar {
@@ -190,9 +190,9 @@ a { color: inherit; }
 .feed > .label, .shelf-head .label { font-family: var(--sans); font-size: 13px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--soft); margin: 0 0 var(--s3); display: flex; align-items: center; gap: var(--s2); }
 .label::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
-.post { display: grid; grid-template-columns: 1fr 34%; gap: var(--s3); padding: var(--s3) 0; border-bottom: 1px solid var(--line); text-decoration: none; }
+.post { display: grid; grid-template-columns: 1fr 34%; gap: var(--s3); padding: var(--s3); border-bottom: 1px solid var(--line); text-decoration: none; }
 .post:first-of-type { padding-top: 0; }
-.post h3 { font-size: 26px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -.01em; font-weight: 800; }
+.post h3 { font-size: clamp(22px, 1.618vw + 14px, 28px); line-height: 1.2; margin: 0 0 8px; letter-spacing: -.01em; font-weight: 600; }
 .post p { margin: 0 0 var(--s2); color: var(--soft); font-size: 18px; line-height: 1.55; }
 .post .meta { font-family: var(--sans); font-size: 13px; color: var(--soft); font-weight: 650; }
 .post .meta b { color: var(--flame); }
@@ -490,11 +490,6 @@ a { color: inherit; }
   align-self: flex-start;
   position: relative;
   z-index: 1;
-}
-.api-list .post .api-share {
-  margin-top: 8px;
-  clear: both;
-  align-self: flex-start;
 }
 .api-list .post .api-thumb {
   border-radius: 13px;
@@ -1223,4 +1218,125 @@ body:has(.pagehead) .prose h3 {
     border-color: var(--line);
   }
   .api-feed-card .api-thumb { background: #322b24; }
+}
+
+.api-continue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  margin-top: 16px;
+  min-height: 44px;
+  padding: 0 24px;
+  border: 1px solid #3a332c;
+  border-radius: 999px;
+  background: #3a332c;
+  color: #f6f1e6;
+  font: 800 13px/1 Inter, Arial, sans-serif;
+  letter-spacing: .04em;
+  text-decoration: none;
+  box-sizing: border-box;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.api-continue:hover {
+  background: #2b2622;
+  border-color: #2b2622;
+  color: #f6f1e6;
+}
+.api-continue:focus-visible {
+  outline: 2px solid #8a5a32;
+  outline-offset: 3px;
+}
+.api-card-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 24px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow: visible;
+}
+.api-card-actions .api-icon-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid #c4b39a;
+  border-radius: 999px;
+  background: transparent;
+  color: #6b5e4e;
+  font: 800 13px/1 Inter, Arial, sans-serif;
+  line-height: 1;
+  cursor: pointer;
+  box-sizing: border-box;
+  text-decoration: none;
+}
+.api-card-actions .api-icon-btn:hover {
+  color: #3a332c;
+  border-color: #8a5a32;
+  background: #f6f1e6;
+}
+.api-card-actions .api-icon-btn:focus-visible {
+  outline: 2px solid #8a5a32;
+  outline-offset: 2px;
+}
+.api-card-actions .api-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
+.api-card-actions .api-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.api-card-actions .api-listen.is-on {
+  color: #8a5a2b;
+  border-color: #8a5a2b;
+  background: #f6f1e6;
+}
+.api-card-actions .api-share.is-copied {
+  color: #3a332c;
+  border-color: #3a332c;
+  background: #f6f1e6;
+}
+.api-card-actions .api-like.is-on {
+  color: #a8452f;
+  border-color: #a8452f;
+}
+.api-card-actions .api-like.is-on .api-icon svg {
+  fill: currentColor;
+}
+.api-like-count {
+  font: 800 13px/1 Inter, Arial, sans-serif;
+  min-width: 0;
+}
+.api-like-count[hidden] {
+  display: none;
+}
+body .api-list .post:has(+ .api-card-actions) {
+  margin-bottom: 0 !important;
+}
+.api-list {
+  padding-bottom: 32px;
+}
+@media (max-width: 860px) {
+  .api-card-actions {
+    margin: 12px 0 24px;
+    padding: 0 16px;
+  }
+  .api-list {
+    padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+  }
 }

@@ -843,7 +843,17 @@
   function buildFeedCard(it, href, kindLabel, shareUrl) {
     var card = el("div", "post api-card-stack api-feed-card");
     var pics = imageList(it);
-
+    var subtitle = String(it.subtitle || it.subheading || it.dek || "").trim();
+    var title = el("h3", null, it.title);
+    if (href) {
+      var titleLink = document.createElement("a");
+      titleLink.href = href;
+      titleLink.className = "api-card-title-link";
+      titleLink.appendChild(title);
+      card.appendChild(titleLink);
+    } else {
+      card.appendChild(title);
+    }
     if (pics.length) {
       var thumbWrap = document.createElement(href ? "a" : "div");
       if (href) thumbWrap.href = href;
@@ -853,31 +863,20 @@
       img.alt = "";
       img.loading = "lazy";
       thumbWrap.appendChild(img);
+      if (subtitle) {
+        var cap = document.createElement("span");
+        cap.className = "api-card-on-pic";
+        cap.appendChild(el("p", "api-card-sub", subtitle));
+        thumbWrap.appendChild(cap);
+      }
       card.appendChild(thumbWrap);
     }
-
     var body = el("div", "api-card-body");
     body.appendChild(brandRow(it, kindLabel));
-
-    var title = el("h3", null, it.title);
-    if (href) {
-      var titleLink = document.createElement("a");
-      titleLink.href = href;
-      titleLink.className = "api-card-title-link";
-      titleLink.appendChild(title);
-      body.appendChild(titleLink);
-    } else {
-      body.appendChild(title);
-    }
-
-    var subtitle = String(it.subtitle || it.subheading || it.dek || "").trim();
-    if (subtitle) body.appendChild(el("p", "api-card-sub", subtitle));
-
+    if (!pics.length && subtitle) body.appendChild(el("p", "api-card-sub", subtitle));
     var ex = shortExcerpt(it);
     if (ex) body.appendChild(el("p", "api-card-excerpt", ex));
-
     if (href || shareUrl) addCardActions(body, it, href || "", shareUrl || href || "");
-
     card.appendChild(body);
     return card;
   }

@@ -1228,6 +1228,7 @@
       appendPlaced(box, it.content || "", placementList(it));
       appendPromo(box, it.book_promo);
       appendAckSponsorship(box, it);
+      appendArticleSignup(box);
       try {
         setCanonical(noteShareUrl(it));
         document.title = String(it.title || "Note") + " — ID Luminescent Publishing";
@@ -1374,6 +1375,17 @@
     form.style.textAlign = "left";
     box.appendChild(form);
     parent.appendChild(box);
+    /* Form is injected after first Sender scan — re-init so fields render. */
+    function activateSenderForm() {
+      try {
+        if (typeof window.sender === "function") {
+          window.sender("2fce9b847d0633");
+        }
+      } catch (e) { /* ignore */ }
+    }
+    activateSenderForm();
+    setTimeout(activateSenderForm, 400);
+    setTimeout(activateSenderForm, 1200);
   }
 
   function ensureRelatedScript() {

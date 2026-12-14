@@ -970,13 +970,17 @@
   }
 
   function postLike(kind, it, liked) {
+    /* Worker expects: { kind, slug|id, liked } — not publication_type. */
     var body = {
-      publication_type: normalizeLikeKind(kind),
+      kind: normalizeLikeKind(kind),
       liked: !!liked
     };
-    if (it && it.id != null) body.publication_id = it.id;
     var slug = it && String(it.slug || "").trim();
-    if (slug) body.slug = slug;
+    if (slug) {
+      body.slug = slug;
+    } else if (it && it.id != null) {
+      body.id = it.id;
+    }
     return fetch(LIKES_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },

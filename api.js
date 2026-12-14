@@ -870,7 +870,7 @@
     parent.appendChild(row);
   }
 
-  function addCardActions(parent, it, href, shareUrl) {
+  function addCardActions(parent, it, href, shareUrl, kind) {
     var row = el("div", "api-actions");
     if (href) {
       var open = document.createElement("a");
@@ -881,6 +881,7 @@
     }
     addListenButton(row, it, true);
     if (shareUrl) addShareButton(row, it, shareUrl);
+    addLikeButton(row, it, kind);
     parent.appendChild(row);
   }
 
@@ -893,7 +894,30 @@
     parent.appendChild(a);
   }
 
-  function likeKey(it) {
+  /* ---- Section C: Likes (C0–C7) ---- */
+  var LIKES_URL = "https://api.idluminescent.co.za/api/public/likes";
+  var LIKE_MIGRATE_FLAG = "idl:like:migrated:v1";
+
+  function normalizeLikeKind(kind) {
+    var k = String(kind || "").toLowerCase().trim();
+    if (k === "article" || k === "articles") return "article";
+    if (k === "note" || k === "notes") return "note";
+    if (k === "newsletter" || k === "reflection" || k === "reflections" || k === "letter" || k === "letters") {
+      return "newsletter";
+    }
+    return k || "unknown";
+  }
+
+  function likeKey(kind, it) {
+    var k = normalizeLikeKind(kind);
+    if (!it) return "idl:like:" + k + ":unknown";
+    var slug = String(it.slug || "").trim();
+    if (slug) return "idl:like:" + k + ":" + slug;
+    if (it.id != null) return "idl:like:" + k + ":id:" + String(it.id);
+    return "idl:like:" + k + ":" + String(it.title || "").trim().slice(0, 60).toLowerCase();
+  }
+
+  function legacyLikeKey(it) {
     if (!it) return "idl:like:unknown";
     var slug = String(it.slug || "").trim();
     if (slug) return "idl:like:" + slug;
@@ -901,29 +925,82 @@
     return "idl:like:" + String(it.title || "").trim().slice(0, 60).toLowerCase();
   }
 
-  function readLikeState(key) {
+  function migrateLikeKeysOnce() {
+    try {
+      if (window.localStorage.getItem(LIKE_MIGRATE_FLAG)) return;
+      window.localStorage.setItem(LIKE_MIGRATE_FLAG, "1");
+    } catch (e) { /* ignore */ }
+  }
+
+  function readLikeState(kind, it) {
+    migrateLikeKeysOnce();
+    var key = likeKey(kind, it);
     try {
       var raw = window.localStorage.getItem(key);
-      if (!raw) return { liked: false, count: 0 };
-      var v = JSON.parse(raw) || {};
-      return { liked: !!v.liked, count: Math.max(0, parseInt(v.count, 10) || 0) };
+      if (raw) {
+        var v = JSON.parse(raw) || {};
+        return { liked: !!v.liked };
+      }
+      /* One-time legacy fallback: copy liked flag into the kind-scoped key. */
+      var legacy = legacyLikeKey(it);
+      var lr = window.localStorage.getItem(legacy);
+      if (lr) {
+        var lv = JSON.parse(lr) || {};
+        if (lv.liked) {
+          writeLikeState(kind, it, { liked: true });
+          return { liked: true };
+        }
+      }
+      return { liked: false };
     } catch (e) {
-      return { liked: false, count: 0 };
+      return { liked: false };
     }
   }
 
-  function writeLikeState(key, state) {
-    try { window.localStorage.setItem(key, JSON.stringify(state)); } catch (e) { }
+  function writeLikeState(kind, it, state) {
+    try {
+      window.localStorage.setItem(likeKey(kind, it), JSON.stringify({ liked: !!(state && state.liked) }));
+    } catch (e) { /* ignore */ }
   }
 
-  function addLikeButton(parent, it) {
-    var key = likeKey(it);
-    var base = 0;
-    if (it) {
-      var raw = it.like_count != null ? it.like_count : it.likes;
-      base = Math.max(0, parseInt(raw, 10) || 0);
-    }
-    var state = readLikeState(key);
+  function serverLikeCount(it) {
+    if (!it) return 0;
+    var raw = it.like_count != null ? it.like_count : it.likes;
+    return Math.max(0, parseInt(raw, 10) || 0);
+  }
+
+  function postLike(kind, it, liked) {
+    var body = {
+      publication_type: normalizeLikeKind(kind),
+      liked: !!liked
+    };
+    if (it && it.id != null) body.publication_id = it.id;
+    var slug = it && String(it.slug || "").trim();
+    if (slug) body.slug = slug;
+    return fetch(LIKES_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      credentials: "omit",
+      body: JSON.stringify(body)
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (!response.ok) {
+          var err = new Error((data && data.error) || "like failed");
+          err.status = response.status;
+          throw err;
+        }
+        return data || {};
+      });
+    });
+  }
+
+  function addLikeButton(parent, it, kind) {
+    if (!parent || !it) return;
+    if (parent.querySelector(".api-like")) return;
+
+    var k = normalizeLikeKind(kind);
+    var countVal = serverLikeCount(it);
+    var state = readLikeState(k, it);
 
     var btn = document.createElement("button");
     btn.type = "button";
@@ -934,7 +1011,7 @@
     btn.appendChild(count);
 
     function paint() {
-      var total = base + state.count;
+      var total = countVal;
       btn.classList.toggle("is-on", state.liked);
       btn.setAttribute("aria-pressed", state.liked ? "true" : "false");
       btn.setAttribute("aria-label", (state.liked ? "Unlike this piece" : "Like this piece") + (total ? ", " + total + " likes" : ""));
@@ -946,29 +1023,49 @@
     btn.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
-      if (state.liked) {
-        state.liked = false;
-        state.count = Math.max(0, state.count - 1);
-      } else {
-        state.liked = true;
-        state.count += 1;
-      }
-      writeLikeState(key, state);
+      if (btn.disabled) return;
+      var next = !state.liked;
+      var prevLiked = state.liked;
+      var prevCount = countVal;
+      state.liked = next;
+      writeLikeState(k, it, state);
+      /* Optimistic display only — final number comes from the server. */
+      countVal = next ? countVal + 1 : Math.max(0, countVal - 1);
       paint();
+      btn.disabled = true;
+      postLike(k, it, next).then(function (data) {
+        if (data && data.like_count != null) {
+          countVal = Math.max(0, parseInt(data.like_count, 10) || 0);
+          it.like_count = countVal;
+        }
+        if (data && typeof data.liked === "boolean") {
+          state.liked = data.liked;
+          writeLikeState(k, it, state);
+        }
+        paint();
+      }).catch(function () {
+        state.liked = prevLiked;
+        countVal = prevCount;
+        writeLikeState(k, it, state);
+        paint();
+      }).then(function () {
+        btn.disabled = false;
+      });
     });
 
     paint();
     parent.appendChild(btn);
   }
 
-  function addCardActionBar(box, it, shareUrl) {
+  function addCardActionBar(box, it, shareUrl, kind) {
     if (!box) return;
+    if (box.querySelector(".api-card-actions")) return;
     var bar = el("div", "api-card-actions");
     bar.setAttribute("role", "group");
     bar.setAttribute("aria-label", "Actions for this piece");
     addListenButton(bar, it, true, { iconOnly: true });
     if (shareUrl) addShareButton(bar, it, shareUrl, { iconOnly: true });
-    addLikeButton(bar, it);
+    addLikeButton(bar, it, kind);
     box.appendChild(bar);
   }
 
@@ -1012,7 +1109,7 @@
     return row;
   }
 
-  function appendFeedCard(box, it, href, kindLabel, shareUrl) {
+  function appendFeedCard(box, it, href, kindLabel, shareUrl, kind) {
     var card = el("div", "post api-card-stack api-feed-card");
     var pics = imageList(it);
     var subtitle = String(it.subtitle || it.subheading || it.dek || "").trim();
@@ -1051,7 +1148,7 @@
     if (href) addContinueReading(body, href);
     card.appendChild(body);
     box.appendChild(card);
-    addCardActionBar(box, it, shareUrl || href || "");
+    addCardActionBar(box, it, shareUrl || href || "", kind);
   }
 
   function renderNotes(box, items) {
@@ -1059,7 +1156,7 @@
     var head = el("p", "label", "More notes");
     box.appendChild(head);
     items.forEach(function (it) {
-      appendFeedCard(box, it, noteHref(it), "Note", noteShareUrl(it));
+      appendFeedCard(box, it, noteHref(it), "Note", noteShareUrl(it), "note");
     });
   }
 
@@ -1122,7 +1219,7 @@
       if (d) who.appendChild(document.createTextNode(" · " + d));
       by.appendChild(who);
       box.appendChild(by);
-      addCardActions(box, it, "", noteShareUrl(it));
+      addCardActions(box, it, "", noteShareUrl(it), "note");
       appendPlaced(box, it.content || "", placementList(it));
       appendPromo(box, it.book_promo);
       appendAckSponsorship(box, it);
@@ -1169,7 +1266,7 @@
     var head = el("p", "label", "More articles");
     box.appendChild(head);
     items.forEach(function (it) {
-      appendFeedCard(box, it, articleHref(it), "Article", articleShareUrl(it));
+      appendFeedCard(box, it, articleHref(it), "Article", articleShareUrl(it), "article");
     });
   }
 
@@ -1222,7 +1319,7 @@
       if (d) who.appendChild(document.createTextNode(" · " + d));
       by.appendChild(who);
       box.appendChild(by);
-      addCardActions(box, it, "", articleShareUrl(it));
+      addCardActions(box, it, "", articleShareUrl(it), "article");
       appendPlaced(box, it.content || "", placementList(it).slice(0, 2));
       appendPromo(box, it.book_promo);
       appendAckSponsorship(box, it);
@@ -1300,7 +1397,7 @@
       art.appendChild(el("h3", null, it.title));
       var meta = metaLine(it);
       if (meta) art.appendChild(meta);
-      addCardActions(art, it, "", "https://idluminescent.co.za/newsletter/");
+      addCardActions(art, it, "", "https://idluminescent.co.za/newsletter/", "newsletter");
       var letter = String(it.content || it.excerpt || "").trim();
       appendPlaced(art, letter, placementList(it).slice(0, 1));
       appendPromo(art, it.book_promo);
@@ -1348,7 +1445,8 @@
       var href = homeHref(it, kind);
       var label = kind === "note" ? "Note" : "Article";
       var share = kind === "note" ? noteShareUrl(it) : articleShareUrl(it);
-      appendFeedCard(box, it, href, label, share);
+      var pubKind = kind === "note" ? "note" : "article";
+      appendFeedCard(box, it, href, label, share, pubKind);
     });
     var more = el("p");
     more.style.marginTop = "21px";

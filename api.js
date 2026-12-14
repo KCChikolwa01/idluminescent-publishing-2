@@ -399,7 +399,25 @@
       + ".post.api-feed-card .api-actions>*{flex:1 1 0!important;min-width:0!important;min-height:44px!important;padding:0 13px!important}"
       + ".api-note{padding:21px!important;border-radius:13px!important;margin-bottom:21px!important}"
       + ".api-note>h3{font-size:21px!important}"
-      + "}";
+      + "}"
+      + ".api-continue{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;margin-top:16px;min-height:44px;padding:0 24px;border:1px solid #3a332c;border-radius:999px;background:#3a332c;color:#f6f1e6;font:800 13px/1 Inter,Arial,sans-serif;letter-spacing:.04em;text-decoration:none;box-sizing:border-box;max-width:100%;white-space:nowrap}"
+      + ".api-continue:hover{background:#2b2622;border-color:#2b2622;color:#f6f1e6}"
+      + ".api-continue:focus-visible{outline:2px solid #8a5a32;outline-offset:3px}"
+      + ".api-card-actions{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px;margin:12px 0 24px;padding:0 16px;box-sizing:border-box;max-width:100%;overflow:visible}"
+      + ".api-card-actions .api-icon-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;min-width:44px;height:44px;padding:0 10px;border:1px solid #c4b39a;border-radius:999px;background:transparent;color:#6b5e4e;font:800 13px/1 Inter,Arial,sans-serif;line-height:1;cursor:pointer;box-sizing:border-box;text-decoration:none}"
+      + ".api-card-actions .api-icon-btn:hover{color:#3a332c;border-color:#8a5a32;background:#f6f1e6}"
+      + ".api-card-actions .api-icon-btn:focus-visible{outline:2px solid #8a5a32;outline-offset:2px}"
+      + ".api-card-actions .api-icon{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px}"
+      + ".api-card-actions .api-icon svg{display:block;width:20px;height:20px}"
+      + ".api-card-actions .api-listen.is-on{color:#8a5a2b;border-color:#8a5a2b;background:#f6f1e6}"
+      + ".api-card-actions .api-share.is-copied{color:#3a332c;border-color:#3a332c;background:#f6f1e6}"
+      + ".api-card-actions .api-like.is-on{color:#a8452f;border-color:#a8452f}"
+      + ".api-card-actions .api-like.is-on .api-icon svg{fill:currentColor}"
+      + ".api-like-count{font:800 13px/1 Inter,Arial,sans-serif;min-width:0}"
+      + ".api-like-count[hidden]{display:none}"
+      + "body .api-list .post:has(+ .api-card-actions){margin-bottom:0 !important}"
+      + ".api-list{padding-bottom:32px}"
+      + "@media(max-width:860px){.api-card-actions{margin:12px 0 24px;padding:0 16px}.api-list{padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}}";
     document.head.appendChild(s);
   }
 
@@ -629,11 +647,36 @@
     return opening || label;
   }
 
-  function addShareButton(parent, it, url) {
+  var ICONS = {
+    headphones: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 14.5V12a8 8 0 0 1 16 0v2.5"/><rect x="2.6" y="13.6" width="4.6" height="7.2" rx="2.3"/><rect x="16.8" y="13.6" width="4.6" height="7.2" rx="2.3"/></svg>',
+    share: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="6.5" cy="12" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.9 10.7l6.2-3.4"/><path d="M8.9 13.3l6.2 3.4"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20.4 4.6 13a4.7 4.7 0 0 1 6.6-6.7l.8.8.8-.8A4.7 4.7 0 0 1 19.4 13Z"/></svg>'
+  };
+
+  function iconSpan(name) {
+    var s = document.createElement("span");
+    s.className = "api-icon";
+    s.setAttribute("aria-hidden", "true");
+    s.innerHTML = ICONS[name] || "";
+    return s;
+  }
+
+  function addShareButton(parent, it, url, opts) {
+    opts = opts || {};
+    var iconOnly = !!opts.iconOnly;
     var btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "api-share";
-    btn.textContent = "Share";
+    btn.className = "api-share" + (iconOnly ? " api-icon-btn" : "");
+    btn.setAttribute("aria-label", "Share this piece");
+    btn.setAttribute("title", "Share");
+    var label = null;
+    if (iconOnly) {
+      btn.appendChild(iconSpan("share"));
+    } else {
+      label = document.createElement("span");
+      label.textContent = "Share";
+      btn.appendChild(label);
+    }
     btn.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -645,19 +688,27 @@
       if (navigator.share) {
         navigator.share(payload).catch(function (err) {
           if (err && err.name === "AbortError") return;
-          copyShareLink(btn, url);
+          copyShareLink(btn, url, label);
         });
         return;
       }
-      copyShareLink(btn, url);
+      copyShareLink(btn, url, label);
     });
     parent.appendChild(btn);
   }
 
-  function copyShareLink(btn, url) {
+  function copyShareLink(btn, url, label) {
     var done = function () {
-      btn.textContent = "Link copied";
-      setTimeout(function () { btn.textContent = "Share"; }, 2000);
+      btn.classList.add("is-copied");
+      btn.setAttribute("aria-label", "Link copied");
+      btn.setAttribute("title", "Link copied");
+      if (label) label.textContent = "Link copied";
+      setTimeout(function () {
+        btn.classList.remove("is-copied");
+        btn.setAttribute("aria-label", "Share this piece");
+        btn.setAttribute("title", "Share");
+        if (label) label.textContent = "Share";
+      }, 2000);
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(done).catch(function () {
@@ -713,14 +764,25 @@
     return null;
   }
 
-  function addListenButton(parent, it, intoRow) {
+  function addListenButton(parent, it, intoRow, opts) {
     if (!parent) return;
+    opts = opts || {};
+    var iconOnly = !!opts.iconOnly;
     var row = el("div", "api-listen-row");
     var btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "api-listen";
-    btn.textContent = "Listen";
+    btn.className = "api-listen" + (iconOnly ? " api-icon-btn" : "");
     btn.setAttribute("aria-label", "Listen to this piece");
+    btn.setAttribute("aria-pressed", "false");
+    btn.setAttribute("title", "Listen to this piece");
+    var label = null;
+    if (iconOnly) {
+      btn.appendChild(iconSpan("headphones"));
+    } else {
+      label = document.createElement("span");
+      label.textContent = "Listen";
+      btn.appendChild(label);
+    }
     var speaking = false;
     var keeper = null;
 
@@ -730,13 +792,19 @@
     function setIdle() {
       speaking = false;
       if (keeper) { clearInterval(keeper); keeper = null; }
-      btn.textContent = "Listen";
+      if (label) label.textContent = "Listen";
       btn.classList.remove("is-on");
+      btn.setAttribute("aria-pressed", "false");
+      btn.setAttribute("aria-label", "Listen to this piece");
+      btn.setAttribute("title", "Listen to this piece");
     }
     function setOn() {
       speaking = true;
-      btn.textContent = "Stop";
+      if (label) label.textContent = "Stop";
       btn.classList.add("is-on");
+      btn.setAttribute("aria-pressed", "true");
+      btn.setAttribute("aria-label", "Stop listening");
+      btn.setAttribute("title", "Stop listening");
     }
 
     btn.addEventListener("click", function (e) {
@@ -816,6 +884,94 @@
     parent.appendChild(row);
   }
 
+  function addContinueReading(parent, href) {
+    if (!parent || !href) return;
+    var a = document.createElement("a");
+    a.href = href;
+    a.className = "api-continue";
+    a.textContent = "Continue Reading";
+    parent.appendChild(a);
+  }
+
+  function likeKey(it) {
+    if (!it) return "idl:like:unknown";
+    var slug = String(it.slug || "").trim();
+    if (slug) return "idl:like:" + slug;
+    if (it.id != null) return "idl:like:id:" + String(it.id);
+    return "idl:like:" + String(it.title || "").trim().slice(0, 60).toLowerCase();
+  }
+
+  function readLikeState(key) {
+    try {
+      var raw = window.localStorage.getItem(key);
+      if (!raw) return { liked: false, count: 0 };
+      var v = JSON.parse(raw) || {};
+      return { liked: !!v.liked, count: Math.max(0, parseInt(v.count, 10) || 0) };
+    } catch (e) {
+      return { liked: false, count: 0 };
+    }
+  }
+
+  function writeLikeState(key, state) {
+    try { window.localStorage.setItem(key, JSON.stringify(state)); } catch (e) { }
+  }
+
+  function addLikeButton(parent, it) {
+    var key = likeKey(it);
+    var base = 0;
+    if (it) {
+      var raw = it.like_count != null ? it.like_count : it.likes;
+      base = Math.max(0, parseInt(raw, 10) || 0);
+    }
+    var state = readLikeState(key);
+
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "api-like api-icon-btn";
+    btn.appendChild(iconSpan("heart"));
+    var count = document.createElement("span");
+    count.className = "api-like-count";
+    btn.appendChild(count);
+
+    function paint() {
+      var total = base + state.count;
+      btn.classList.toggle("is-on", state.liked);
+      btn.setAttribute("aria-pressed", state.liked ? "true" : "false");
+      btn.setAttribute("aria-label", (state.liked ? "Unlike this piece" : "Like this piece") + (total ? ", " + total + " likes" : ""));
+      btn.setAttribute("title", state.liked ? "Unlike" : "Like");
+      count.textContent = total ? String(total) : "";
+      count.hidden = !total;
+    }
+
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (state.liked) {
+        state.liked = false;
+        state.count = Math.max(0, state.count - 1);
+      } else {
+        state.liked = true;
+        state.count += 1;
+      }
+      writeLikeState(key, state);
+      paint();
+    });
+
+    paint();
+    parent.appendChild(btn);
+  }
+
+  function addCardActionBar(box, it, shareUrl) {
+    if (!box) return;
+    var bar = el("div", "api-card-actions");
+    bar.setAttribute("role", "group");
+    bar.setAttribute("aria-label", "Actions for this piece");
+    addListenButton(bar, it, true, { iconOnly: true });
+    if (shareUrl) addShareButton(bar, it, shareUrl, { iconOnly: true });
+    addLikeButton(bar, it);
+    box.appendChild(bar);
+  }
+
   if (window.speechSynthesis) {
     try {
       window.speechSynthesis.getVoices();
@@ -856,7 +1012,7 @@
     return row;
   }
 
-  function buildFeedCard(it, href, kindLabel, shareUrl) {
+  function appendFeedCard(box, it, href, kindLabel, shareUrl) {
     var card = el("div", "post api-card-stack api-feed-card");
     var pics = imageList(it);
     var subtitle = String(it.subtitle || it.subheading || it.dek || "").trim();
@@ -892,9 +1048,10 @@
     if (!pics.length && subtitle) body.appendChild(el("p", "api-card-sub", subtitle));
     var ex = shortExcerpt(it);
     if (ex) body.appendChild(el("p", "api-card-excerpt", ex));
-    if (href || shareUrl) addCardActions(body, it, href || "", shareUrl || href || "");
+    if (href) addContinueReading(body, href);
     card.appendChild(body);
-    return card;
+    box.appendChild(card);
+    addCardActionBar(box, it, shareUrl || href || "");
   }
 
   function renderNotes(box, items) {
@@ -902,7 +1059,7 @@
     var head = el("p", "label", "More notes");
     box.appendChild(head);
     items.forEach(function (it) {
-      box.appendChild(buildFeedCard(it, noteHref(it), "Note", noteShareUrl(it)));
+      appendFeedCard(box, it, noteHref(it), "Note", noteShareUrl(it));
     });
   }
 
@@ -1012,7 +1169,7 @@
     var head = el("p", "label", "More articles");
     box.appendChild(head);
     items.forEach(function (it) {
-      box.appendChild(buildFeedCard(it, articleHref(it), "Article", articleShareUrl(it)));
+      appendFeedCard(box, it, articleHref(it), "Article", articleShareUrl(it));
     });
   }
 
@@ -1191,7 +1348,7 @@
       var href = homeHref(it, kind);
       var label = kind === "note" ? "Note" : "Article";
       var share = kind === "note" ? noteShareUrl(it) : articleShareUrl(it);
-      box.appendChild(buildFeedCard(it, href, label, share));
+      appendFeedCard(box, it, href, label, share);
     });
     var more = el("p");
     more.style.marginTop = "21px";

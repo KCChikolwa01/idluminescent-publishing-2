@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="canonical" href="https://idluminescent.co.za/">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ID Luminescent Publishing — Perspectives Worth Exploring</title>
 <meta name="description" content="Books by KC Chikolwa on love, trust, identity and the inner life. eBooks, audiobooks and paperbacks.">
 <meta property="og:title" content="ID Luminescent Publishing — Perspectives Worth Exploring">
@@ -22,12 +22,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,800;1,8..60,400;1,8..60,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/home-fixes.css">
+<link rel="stylesheet" href="/card-mobile.css">
 <style id="kobo-feature-style">
-/* Golden-ratio (φ) system: Fibonacci spacing and type steps, φ leading.
-   Spacing: 13 / 21 / 34 / 55 / 89  (each step ≈ 1.618× the last)
-   Type:    13 / 21 / 34 / 55 / 89  (same series)
-   Leading: 1.618 for body; display sizes use 1.618 ÷ 1.5 and 1.618 ÷ 1.4
-   Proportions: 38.2% / 61.8% split, covers at 1 : 1.618 */
 :root{
   --s1:13px;
   --s2:21px;
@@ -43,7 +39,6 @@
 @media (max-width: 700px) {
   .hero h1 { font-size: 34px; }
 }
-/* Featured promo card (ID Luminescent styling) */
 .feature.kobo-feature{
   display:block;
   padding:0;
@@ -214,7 +209,6 @@
 }
 </style>
 <style id="reading-room-style">
-/* Reading-room editorial image — homepage only */
 .reading-room .wrap{padding-top:var(--s4)}
 .reading-room img{
   display:block;
@@ -249,12 +243,14 @@
 <body>
 <header class="bar">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="ID Luminescent Publishing, home"><img src="/brand/mark.jpg" alt=""><span>ID LUMINESCENT<small>Publishing</small><em class="tagline">Perspectives Worth Exploring.</em></span></a>
+    <a class="brand" href="/" aria-label="ID Luminescent Publishing, home"><img src="/brand/mark.jpg" alt=""><span>ID LUMINESCENT<small>Publishing</small></span></a>
     <nav class="nav" aria-label="Primary"><a href="/books/">Books</a><a href="/series/">Series</a><a href="/articles/">Articles</a><a href="/notes/">Notes</a><a href="/about/">About</a><a class="btn btn-glow btn-sm" href="/books/">Shop now</a></nav>
+    <button class="ask-btn" type="button" data-lumine-ask aria-label="Ask Lumine">Ask</button>
     <button class="menu-btn" aria-controls="mnav" aria-expanded="false" type="button">Menu</button>
   </div>
   <nav id="mnav" aria-label="Mobile"><a href="/">Home</a><a href="/books/">Books</a><a href="/series/">Series</a><a href="/articles/">Articles</a><a href="/notes/">Notes</a><a href="/about/">About</a><a href="/books/" style="color:var(--flame)">Shop now</a></nav>
 </header>
+<p class="tagline-bar">Perspectives Worth Exploring.</p>
 
 <main>
 <section class="hero">

@@ -348,7 +348,7 @@
     document.head.appendChild(s);
   }
 
-   function ensureCardStyles() {
+  function ensureCardStyles() {
     if (document.getElementById("api-card-style")) return;
     var s = document.createElement("style");
     s.id = "api-card-style";

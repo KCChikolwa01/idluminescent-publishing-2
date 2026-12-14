@@ -35,7 +35,6 @@
       image.decoding = "async";
       node.appendChild(image);
     }
-    /* Always show the sponsor name when available (with or without logo). */
     if (company) {
       var name = document.createElement("span");
       name.className = "sponsor-placement-name";
@@ -94,6 +93,12 @@
       + ".sponsor-footer{display:flex;flex-direction:column;gap:14px;padding-top:16px}"
       + ".sponsor-footer-group{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}"
       + ".sponsor-footer-group .sponsor-placement-title{width:100%;margin-bottom:0}"
+      + "@media(min-width:861px){"
+      + "header.bar .wrap{gap:13px}"
+      + "header.bar .wrap>.brand{flex:0 0 auto;max-width:none;position:relative;z-index:2}"
+      + "header.bar .wrap>.sponsor-principal{flex:0 0 auto;margin-left:13px;position:relative;z-index:1}"
+      + "header.bar .wrap>.nav{margin-left:auto;gap:13px;min-width:0}"
+      + "}"
       + "@media(max-width:860px){"
       + "header.bar .wrap{flex-wrap:wrap;align-items:center}"
       + "header.bar .wrap>.brand{order:1;flex:1 1 auto;max-width:calc(100% - 96px);min-width:0;position:relative;z-index:2}"

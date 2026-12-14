@@ -1063,7 +1063,8 @@
 
   function addCardActionBar(box, it, shareUrl, kind) {
     if (!box) return;
-    if (box.querySelector(".api-card-actions")) return;
+    /* One bar per card — do not use box.querySelector(".api-card-actions"),
+       which stopped after the first card and hid symbols on the rest. */
     var bar = el("div", "api-card-actions");
     bar.setAttribute("role", "group");
     bar.setAttribute("aria-label", "Actions for this piece");

@@ -4,41 +4,12 @@
  * Served at:      https://idluminescent.co.za/reader-beacon.js
  * Injected on every HTML page by functions/_middleware.js.
  *
- * Sends to https://api.idluminescent.co.za/api/events:
- *   page_view      on load   - path, referrer origin, document response time
- *   book_click     on click  - internal /books/ links and retailer links
- *   outbound       on click  - any other link leaving the site
- *   subscribe      on demand - window.idlTrack("subscribe")
- *   read_time      article/note pages - active seconds milestone
- *   scroll_depth   article/note pages - content scroll milestone
- *   read_summary   article/note pages - total active time and max scroll
- *
- * Identity model - no persistent server-side visitor identifier exists:
- *   - The server derives a daily-rotating hash from IP + user agent. It changes
- *     every UTC day and cannot link a reader across days.
- *   - sessionStorage holds a random UUID that expires with the browser tab. It
- *     is used only to order events within one visit.
- *   - localStorage holds a single boolean: has this browser visited before.
- *     That boolean is sent as returning: true|false. No identifier is sent.
- *   - The referrer is reduced to its origin, so no search query, path or token
- *     from the referring page ever leaves the browser.
- *   - Honours Do Not Track.
- *
- * Reading engagement:
- *   - Active time accumulates only while the tab is visible and foregrounded.
- *     It pauses on tab change, minimise and page hide.
- *   - Scroll depth is measured against the article or note content container,
- *     not the whole page.
- *   - Each milestone is sent at most once per page view.
- *   - A summary is sent when the page is hidden or unloaded.
- *
- * All comments are ASCII so the file cannot be corrupted by an encoding
- * mismatch between editor and server.
+ * TEMPORARY DIAGNOSTIC BUILD: logs the chosen content container and every
+ * candidate to the console. Remove the console.log line once the container
+ * class is confirmed.
  */
 (function () {
   var ENDPOINT = "https://api.idluminescent.co.za/api/events";
-
-  /* Apex and www are the same site. Any other host counts as outbound. */
   var INTERNAL_HOSTS = ["idluminescent.co.za", "www.idluminescent.co.za"];
 
   if (navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.msDoNotTrack === "1") {
@@ -54,11 +25,10 @@
         keepalive: true,
         credentials: "omit",
         mode: "cors"
-      }).catch(function () { /* never surface errors to the reader */ });
-    } catch (e) { /* never break the page */ }
+      }).catch(function () {});
+    } catch (e) {}
   }
 
-  /* Origin only: never send the referring page's path or query string. */
   function referrerOrigin() {
     try {
       if (!document.referrer) return "";
@@ -68,10 +38,6 @@
     }
   }
 
-  /* Document response time - NOT full page-load time. The beacon runs with
-     defer, before the load event, so PerformanceNavigationTiming.duration is
-     still 0 at this point. responseEnd is final once the response arrives.
-     Falls back to the legacy performance.timing entry. */
   function loadMs() {
     try {
       var nav = performance.getEntriesByType("navigation")[0];
@@ -84,7 +50,6 @@
     }
   }
 
-  /* Session UUID - sessionStorage only. Expires with the tab. */
   function sessionId() {
     try {
       var key = "idl_session";
@@ -100,7 +65,6 @@
     }
   }
 
-  /* Returning flag - localStorage boolean only. Read before setting. */
   function returningFlag() {
     try {
       var key = "idl_seen";
@@ -112,7 +76,6 @@
     }
   }
 
-  /* Computed once per page load, so every event in this visit agrees. */
   var SESSION = sessionId();
   var RETURNING = returningFlag();
 
@@ -130,7 +93,6 @@
     return payload;
   }
 
-  /* Resolve relative, root-relative, protocol-relative and absolute hrefs. */
   function resolve(href) {
     try {
       return new URL(href, location.href);
@@ -145,11 +107,8 @@
     return INTERNAL_HOSTS.indexOf(host) !== -1;
   }
 
-  /* Recognised book retailers, matched against the raw href. */
   var RETAILER = /amazon\.|takealot\.|exclusivebooks\.|loot\.co\.za|bookdepository\.|kobo\.|barnesandnoble\./;
 
-  /* A book link is either a retailer link, or an internal /books/ path in any
-     URL form: "/books/x", "books/x", "//host/books/x", "https://host/books/x". */
   function isBookLink(href, url) {
     if (RETAILER.test(href)) return true;
     if (!isInternal(url)) return false;
@@ -162,43 +121,29 @@
   document.addEventListener("click", function (event) {
     var link = event.target && event.target.closest ? event.target.closest("a[href]") : null;
     if (!link) return;
-
     var href = link.getAttribute("href") || "";
     if (!href || href.charAt(0) === "#") return;
     if (href.indexOf("mailto:") === 0 || href.indexOf("tel:") === 0) return;
-
     var url = resolve(href);
-
-    /* Book links take precedence, so a retailer link is never counted twice. */
     if (isBookLink(href, url)) {
       send(base("book_click", { target: href }));
       return;
     }
-
-    /* Outbound: resolved to a host that is not this site. */
     if (url && !isInternal(url)) {
       send(base("outbound", { target: href }));
     }
   }, true);
 
-  /* Available for a future custom newsletter form. The current Sender.net
-   * embed cannot call this, because it submits inside its own context.
-   * Only subscribe and outbound are accepted, so this cannot forge page views
-   * or book clicks. */
   window.idlTrack = function (type, extra) {
     if (type !== "subscribe" && type !== "outbound") return;
     send(base(type, extra));
   };
 
-  /* ---------------------------------------------------------------------
-   * Reading engagement - article and note pages only.
-   * ------------------------------------------------------------------- */
   var path = location.pathname;
   var isContentPage = (path.indexOf("/articles/") === 0 && path !== "/articles/") ||
                       (path.indexOf("/notes/") === 0 && path !== "/notes/");
   if (!isContentPage) return;
 
-  /* The article or note body. Tried in order; the first match wins. */
   var CONTENT_SELECTORS = [
     "[data-reading-content]",
     "article .article-body",
@@ -212,14 +157,10 @@
   ];
 
   function contentRoot() {
-    /* 1. Explicit selectors first. */
     for (var i = 0; i < CONTENT_SELECTORS.length; i++) {
       var node = document.querySelector(CONTENT_SELECTORS[i]);
       if (node && node.offsetHeight > 200) return node;
     }
-    /* 2. Fallback: the element carrying the most paragraph text. This finds the
-       article body even when the markup has no semantic wrapper, and avoids
-       measuring scroll against the whole page. */
     var best = null;
     var bestLength = 0;
     var candidates = document.querySelectorAll("main div, main article, article div, body div");
@@ -238,7 +179,23 @@
   }
 
   var root = contentRoot();
-  if (!root) return;
+
+  console.log("IDL content root:", root, "candidates:", Array.from(document.querySelectorAll("main div, article div, body div")).filter(function(e){return e.querySelectorAll("p").length >= 3;}).map(function(e){return [e.tagName, e.className, e.offsetHeight, e.querySelectorAll("p").length];}));
+
+  if (!root) {
+    var contentTries = 0;
+    var contentPoll = setInterval(function () {
+      contentTries++;
+      root = contentRoot();
+      if (root) {
+        clearInterval(contentPoll);
+        startTimer();
+        checkMilestones();
+      } else if (contentTries >= 24) {
+        clearInterval(contentPoll);
+      }
+    }, 250);
+  }
 
   var TIME_MILESTONES = [15, 30, 60, 120];
   var SCROLL_MILESTONES = [25, 50, 75, 90, 100];
@@ -264,9 +221,9 @@
     lastTick = null;
   }
 
-  /* How far through the content container the reader has reached. */
   function scrollPct() {
     try {
+      if (!root) return 0;
       var rect = root.getBoundingClientRect();
       var top = rect.top + (window.pageYOffset || document.documentElement.scrollTop || 0);
       var height = root.offsetHeight;
@@ -288,7 +245,6 @@
         send(base("read_time", { target: String(m), loadMs: activeMs }));
       }
     }
-
     var pct = scrollPct();
     if (pct > maxScroll) maxScroll = pct;
     for (var j = 0; j < SCROLL_MILESTONES.length; j++) {
@@ -308,9 +264,6 @@
     send(payload);
   }
 
-  /* Start only when the tab is actually visible. */
-  if (document.visibilityState === "visible") startTimer();
-
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible") {
       startTimer();
@@ -327,18 +280,13 @@
     flushSummary();
   });
 
-  /* Milestones are evaluated every few seconds, never on every tick. */
+  window.addEventListener("scroll", function () {
+    if (running) checkMilestones();
+  }, { passive: true });
+
   setInterval(function () {
     if (running) checkMilestones();
   }, 5000);
 
-  /* Scroll is checked on a short throttle so milestones land promptly. */
-  var scrollTimer = null;
-  window.addEventListener("scroll", function () {
-    if (scrollTimer) return;
-    scrollTimer = setTimeout(function () {
-      scrollTimer = null;
-      if (running) checkMilestones();
-    }, 500);
-  }, { passive: true });
+  if (document.visibilityState === "visible") startTimer();
 })();

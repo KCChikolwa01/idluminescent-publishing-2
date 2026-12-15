@@ -4,9 +4,7 @@
  * Served at:      https://idluminescent.co.za/reader-beacon.js
  * Injected on every HTML page by functions/_middleware.js.
  *
- * TEMPORARY DIAGNOSTIC BUILD: logs the chosen content container and every
- * candidate to the console. Remove the console.log line once the container
- * class is confirmed.
+ * Reading engagement starts only after the article or note body is on the page.
  */
 (function () {
   var ENDPOINT = "https://api.idluminescent.co.za/api/events";
@@ -144,55 +142,49 @@
                       (path.indexOf("/notes/") === 0 && path !== "/notes/");
   if (!isContentPage) return;
 
-  var CONTENT_SELECTORS = [
-    "[data-reading-content]",
-    "article .article-body",
-    "article .post-body",
-    "article .entry-content",
-    ".article-body",
-    ".post-body",
-    ".note-body",
-    "article",
-    "main"
-  ];
-
   function contentRoot() {
-    for (var i = 0; i < CONTENT_SELECTORS.length; i++) {
-      var node = document.querySelector(CONTENT_SELECTORS[i]);
-      if (node && node.offsetHeight > 200) return node;
-    }
-    var best = null;
-    var bestLength = 0;
-    var candidates = document.querySelectorAll("main div, main article, article div, body div");
-    for (var j = 0; j < candidates.length; j++) {
-      var el = candidates[j];
-      if (el.offsetHeight <= 200) continue;
-      var paragraphs = el.querySelectorAll("p");
-      if (paragraphs.length < 3) continue;
-      var length = 0;
-      for (var k = 0; k < paragraphs.length; k++) {
-        length += (paragraphs[k].textContent || "").length;
-      }
-      if (length > bestLength) { bestLength = length; best = el; }
-    }
-    return best;
+    var body = document.querySelector("#api-box .api-body, article .api-body, .api-body");
+    if (body && ((body.textContent || "").trim().length > 40 || body.offsetHeight > 80)) return body;
+    var box = document.getElementById("api-box");
+    if (box && box.querySelectorAll("p").length >= 2 && (box.textContent || "").trim().length > 80) return box;
+    return null;
   }
 
-  var root = contentRoot();
+  var root = null;
+  var openedAt = Date.now();
+  var watching = false;
 
-  console.log("IDL content root:", root, "candidates:", Array.from(document.querySelectorAll("main div, article div, body div")).filter(function(e){return e.querySelectorAll("p").length >= 3;}).map(function(e){return [e.tagName, e.className, e.offsetHeight, e.querySelectorAll("p").length];}));
+  function arm() {
+    root = contentRoot();
+    if (!root) return false;
+    if (document.visibilityState === "visible") {
+      activeMs = Math.max(activeMs, Date.now() - openedAt);
+      startTimer();
+    }
+    checkMilestones();
+    return true;
+  }
 
-  if (!root) {
+  function watchContent() {
+    if (arm() || watching) return;
+    watching = true;
+    var host = document.getElementById("api-box") || document.body;
+    var obs = null;
+    if (window.MutationObserver) {
+      obs = new MutationObserver(function () {
+        if (arm()) {
+          obs.disconnect();
+          clearInterval(contentPoll);
+        }
+      });
+      obs.observe(host, { childList: true, subtree: true });
+    }
     var contentTries = 0;
     var contentPoll = setInterval(function () {
       contentTries++;
-      root = contentRoot();
-      if (root) {
+      if (arm() || contentTries >= 80) {
         clearInterval(contentPoll);
-        startTimer();
-        checkMilestones();
-      } else if (contentTries >= 24) {
-        clearInterval(contentPoll);
+        if (obs) obs.disconnect();
       }
     }, 250);
   }
@@ -257,7 +249,7 @@
   }
 
   function flushSummary() {
-    if (summarySent) return;
+    if (summarySent || !root) return;
     summarySent = true;
     var payload = base("read_summary", { loadMs: activeMs, maxScroll: maxScroll });
     if (maxScroll >= 100) payload.target = "end";
@@ -265,6 +257,7 @@
   }
 
   document.addEventListener("visibilitychange", function () {
+    if (!root) return;
     if (document.visibilityState === "visible") {
       startTimer();
     } else {
@@ -288,5 +281,5 @@
     if (running) checkMilestones();
   }, 5000);
 
-  if (document.visibilityState === "visible") startTimer();
+  watchContent();
 })();

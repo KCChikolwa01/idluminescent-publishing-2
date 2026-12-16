@@ -1,14 +1,23 @@
+
 /* ID Luminescent - first-party reader beacon.
  *
- * Repository path: reader-beacon.js  (repository root)
- * Served at:      https://idluminescent.co.za/reader-beacon.js
+ * Repository path: reader-beacon.js (repository root)
+ * Served at: https://idluminescent.co.za/reader-beacon.js
  * Injected on every HTML page by functions/_middleware.js.
  */
+
 (function () {
   var ENDPOINT = "https://api.idluminescent.co.za/api/events";
-  var INTERNAL_HOSTS = ["idluminescent.co.za", "www.idluminescent.co.za"];
+  var INTERNAL_HOSTS = [
+    "idluminescent.co.za",
+    "www.idluminescent.co.za"
+  ];
 
-  if (navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.msDoNotTrack === "1") {
+  if (
+    navigator.doNotTrack === "1" ||
+    window.doNotTrack === "1" ||
+    navigator.msDoNotTrack === "1"
+  ) {
     return;
   }
 
@@ -37,9 +46,17 @@
   function loadMs() {
     try {
       var nav = performance.getEntriesByType("navigation")[0];
-      if (nav && nav.responseEnd) return Math.round(nav.responseEnd);
+
+      if (nav && nav.responseEnd) {
+        return Math.round(nav.responseEnd);
+      }
+
       var t = performance.timing;
-      if (t && t.responseEnd && t.navigationStart) return Math.round(t.responseEnd - t.navigationStart);
+
+      if (t && t.responseEnd && t.navigationStart) {
+        return Math.round(t.responseEnd - t.navigationStart);
+      }
+
       return 0;
     } catch (e) {
       return 0;
@@ -50,10 +67,14 @@
     try {
       var key = "idl_session";
       var existing = sessionStorage.getItem(key);
+
       if (existing) return existing;
+
       var id = (window.crypto && crypto.randomUUID)
         ? crypto.randomUUID()
-        : String(Date.now()) + "-" + Math.random().toString(16).slice(2, 10);
+        : String(Date.now()) + "-" +
+          Math.random().toString(16).slice(2, 10);
+
       sessionStorage.setItem(key, id);
       return id;
     } catch (e) {
@@ -65,7 +86,11 @@
     try {
       var key = "idl_seen";
       var seen = localStorage.getItem(key) === "1";
-      if (!seen) localStorage.setItem(key, "1");
+
+      if (!seen) {
+        localStorage.setItem(key, "1");
+      }
+
       return seen;
     } catch (e) {
       return false;
@@ -83,9 +108,19 @@
       session: SESSION,
       returning: RETURNING
     };
-    if (extra && extra.target) payload.target = String(extra.target).slice(0, 300);
-    if (extra && typeof extra.loadMs === "number") payload.loadMs = extra.loadMs;
-    if (extra && typeof extra.maxScroll === "number") payload.maxScroll = extra.maxScroll;
+
+    if (extra && extra.target) {
+      payload.target = String(extra.target).slice(0, 300);
+    }
+
+    if (extra && typeof extra.loadMs === "number") {
+      payload.loadMs = extra.loadMs;
+    }
+
+    if (extra && typeof extra.maxScroll === "number") {
+      payload.maxScroll = extra.maxScroll;
+    }
+
     return payload;
   }
 
@@ -99,34 +134,65 @@
 
   function isInternal(url) {
     if (!url) return false;
+
     var host = String(url.hostname || "").toLowerCase();
+
     return INTERNAL_HOSTS.indexOf(host) !== -1;
   }
 
-  var RETAILER = /amazon\.|takealot\.|exclusivebooks\.|loot\.co\.za|bookdepository\.|kobo\.|barnesandnoble\./;
+  var RETAILER =
+    /amazon\.|takealot\.|exclusivebooks\.|loot\.co\.za|bookdepository\.|kobo\.|barnesandnoble\./;
 
   function isBookLink(href, url) {
     if (RETAILER.test(href)) return true;
     if (!isInternal(url)) return false;
+
     var pathname = url.pathname;
-    return pathname === "/books" || pathname === "/books/" || pathname.indexOf("/books/") === 0;
+
+    return pathname === "/books" ||
+      pathname === "/books/" ||
+      pathname.indexOf("/books/") === 0;
   }
 
-  send(base("page_view", { loadMs: loadMs() }));
+  /* Page view tracking. */
+
+  send(base("page_view", {
+    loadMs: loadMs()
+  }));
+
+  /* Book clicks and outbound links. */
 
   document.addEventListener("click", function (event) {
-    var link = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+    var link = event.target && event.target.closest
+      ? event.target.closest("a[href]")
+      : null;
+
     if (!link) return;
+
     var href = link.getAttribute("href") || "";
+
     if (!href || href.charAt(0) === "#") return;
-    if (href.indexOf("mailto:") === 0 || href.indexOf("tel:") === 0) return;
-    var url = resolve(href);
-    if (isBookLink(href, url)) {
-      send(base("book_click", { target: href }));
+
+    if (
+      href.indexOf("mailto:") === 0 ||
+      href.indexOf("tel:") === 0
+    ) {
       return;
     }
+
+    var url = resolve(href);
+
+    if (isBookLink(href, url)) {
+      send(base("book_click", {
+        target: href
+      }));
+      return;
+    }
+
     if (url && !isInternal(url)) {
-      send(base("outbound", { target: href }));
+      send(base("outbound", {
+        target: href
+      }));
     }
   }, true);
 
@@ -135,98 +201,152 @@
     send(base(type, extra));
   };
 
+  /* Only track article and note pages. */
+
   var path = location.pathname;
-  var isContentPage = (path.indexOf("/articles/") === 0 && path !== "/articles/") ||
-                      (path.indexOf("/notes/") === 0 && path !== "/notes/");
+
+  var isContentPage =
+    (path.indexOf("/articles/") === 0 &&
+      path !== "/articles/") ||
+    (path.indexOf("/notes/") === 0 &&
+      path !== "/notes/");
+
   if (!isContentPage) return;
+
+  /* Content selectors. */
 
   var ARTICLE_BOX = "#api-box";
   var PARAGRAPH_SELECTOR = ".api-body p.api-text";
 
-  function contentRoot() {
-    var box = document.querySelector(ARTICLE_BOX);
-    if (box && box.querySelectorAll(PARAGRAPH_SELECTOR).length > 0) return box;
-    var body = document.querySelector(".api-body");
-    if (body && body.querySelectorAll("p.api-text").length > 0) return body;
-    return null;
-  }
-
-  var root = contentRoot();
-  var engagementStarted = false;
-
-  function beginEngagement() {
-    if (engagementStarted) return true;
-    if (!root) root = contentRoot();
-    if (!root) return false;
-    engagementStarted = true;
-    startTimer();
-    checkMilestones();
-    return true;
-  }
-
-  if (!beginEngagement()) {
-    var observer = new MutationObserver(function () {
-      if (beginEngagement()) observer.disconnect();
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener("pagehide", function () { observer.disconnect(); });
-  }
+  /* Milestone definitions must exist before engagement starts. */
 
   var TIME_MILESTONES = [15, 30, 60, 120];
   var SCROLL_MILESTONES = [25, 50, 75, 90, 100];
+
+  /* Reading-time state. */
+
+  var root = null;
+  var engagementStarted = false;
+  var contentObserver = null;
 
   var activeMs = 0;
   var lastTick = null;
   var running = false;
   var maxScroll = 0;
+
   var sentTime = {};
   var sentScroll = {};
   var summarySent = false;
 
+  /* Find the rendered article or note. */
+
+  function contentRoot() {
+    var box = document.querySelector(ARTICLE_BOX);
+
+    if (
+      box &&
+      box.querySelectorAll(PARAGRAPH_SELECTOR).length > 0
+    ) {
+      return box;
+    }
+
+    var body = document.querySelector(".api-body");
+
+    if (
+      body &&
+      body.querySelectorAll("p.api-text").length > 0
+    ) {
+      return body;
+    }
+
+    return null;
+  }
+
+  /* Start and stop the active reading timer. */
+
   function startTimer() {
-    if (running) return;
+    if (running || !engagementStarted) return;
+
+    if (document.visibilityState !== "visible") return;
+
     running = true;
     lastTick = Date.now();
   }
 
   function stopTimer() {
-    if (!running) return;
-    activeMs += Date.now() - lastTick;
+    if (!running || lastTick === null) return;
+
+    var elapsed = Date.now() - lastTick;
+
+    if (elapsed > 0) {
+      activeMs += elapsed;
+    }
+
     running = false;
     lastTick = null;
   }
 
-  /* activeMs only grows when the timer stops, so the live total must include
-     the currently running segment. */
+  /* Return accumulated time including the current running interval. */
+
   function currentActiveMs() {
-    return activeMs +
-      (running && lastTick !== null
-        ? Date.now() - lastTick
-        : 0);
+    var elapsed = activeMs;
+
+    if (running && lastTick !== null) {
+      var currentInterval = Date.now() - lastTick;
+
+      if (currentInterval > 0) {
+        elapsed += currentInterval;
+      }
+    }
+
+    return elapsed;
   }
+
+  /* Calculate the percentage of article content viewed. */
 
   function scrollPct() {
     try {
       if (!root) return 0;
+
       var rect = root.getBoundingClientRect();
-      var top = rect.top + (window.pageYOffset || document.documentElement.scrollTop || 0);
+
+      var top = rect.top +
+        (window.pageYOffset ||
+          document.documentElement.scrollTop ||
+          0);
+
       var height = root.offsetHeight;
+
       if (!height) return 0;
-      var viewportBottom = (window.pageYOffset || 0) + (window.innerHeight || 0);
+
+      var viewportBottom =
+        (window.pageYOffset || 0) +
+        (window.innerHeight || 0);
+
       var seen = viewportBottom - top;
-      return Math.max(0, Math.min(100, Math.round((seen / height) * 100)));
+
+      return Math.max(
+        0,
+        Math.min(100, Math.round((seen / height) * 100))
+      );
     } catch (e) {
       return 0;
     }
   }
 
+  /* Check reading-time and scroll milestones. */
+
   function checkMilestones() {
+    if (!engagementStarted) return;
+
     var elapsedMs = currentActiveMs();
     var seconds = Math.floor(elapsedMs / 1000);
 
     var pendingTime = [];
+
     for (var i = 0; i < TIME_MILESTONES.length; i++) {
       var m = TIME_MILESTONES[i];
+
       if (seconds >= m && !sentTime[m]) {
         sentTime[m] = true;
         pendingTime.push(m);
@@ -234,63 +354,175 @@
     }
 
     var pct = scrollPct();
-    if (pct > maxScroll) maxScroll = pct;
+
+    if (pct > maxScroll) {
+      maxScroll = pct;
+    }
+
     var pendingScroll = [];
+
     for (var j = 0; j < SCROLL_MILESTONES.length; j++) {
       var s = SCROLL_MILESTONES[j];
+
       if (maxScroll >= s && !sentScroll[s]) {
         sentScroll[s] = true;
         pendingScroll.push(s);
       }
     }
 
-    /* Several milestones can cross in the same tick. Firing them together makes
-       the browser drop most of the requests, so stagger them 150 ms apart. */
+    /*
+     * Stagger milestone requests by 150 ms.
+     * This applies to milestones detected during normal reading.
+     */
+
     var queue = [];
-    pendingTime.forEach(function (value) { queue.push({ type: "read_time", value: value }); });
-    pendingScroll.forEach(function (value) { queue.push({ type: "scroll_depth", value: value }); });
+
+    pendingTime.forEach(function (value) {
+      queue.push({
+        type: "read_time",
+        value: value
+      });
+    });
+
+    pendingScroll.forEach(function (value) {
+      queue.push({
+        type: "scroll_depth",
+        value: value
+      });
+    });
+
     queue.forEach(function (item, index) {
       setTimeout(function () {
-        send(base(item.type, { target: String(item.value), loadMs: elapsedMs }));
+        send(base(item.type, {
+          target: String(item.value),
+          loadMs: elapsedMs
+        }));
       }, index * 150);
     });
   }
 
+  /* Send the final reading summary once. */
+
   function flushSummary() {
-    if (summarySent) return;
+    if (summarySent || !engagementStarted) return;
+
     summarySent = true;
+
     var payload = base("read_summary", {
       loadMs: currentActiveMs(),
       maxScroll: maxScroll
     });
-    if (maxScroll >= 100) payload.target = "end";
+
+    if (maxScroll >= 100) {
+      payload.target = "end";
+    }
+
     send(payload);
   }
 
-  document.addEventListener("visibilitychange", function () {
+  /* Begin tracking only after article text has rendered. */
+
+  function beginEngagement() {
+    if (engagementStarted) return true;
+
+    root = contentRoot();
+
+    if (!root) return false;
+
+    engagementStarted = true;
+
     if (document.visibilityState === "visible") {
-      if (engagementStarted) startTimer();
+      startTimer();
+    }
+
+    checkMilestones();
+
+    if (contentObserver) {
+      contentObserver.disconnect();
+      contentObserver = null;
+    }
+
+    return true;
+  }
+
+  /* Watch for content rendered asynchronously. */
+
+  function watchContent() {
+    if (beginEngagement()) return;
+
+    if (!window.MutationObserver || !document.body) return;
+
+    contentObserver = new MutationObserver(function () {
+      beginEngagement();
+    });
+
+    contentObserver.observe(
+      document.getElementById("api-box") || document.body,
+      {
+        childList: true,
+        subtree: true
+      }
+    );
+  }
+
+  /* Pause and resume reading time when visibility changes. */
+
+  document.addEventListener("visibilitychange", function () {
+    if (!engagementStarted) return;
+
+    if (document.visibilityState === "visible") {
+      startTimer();
     } else {
       stopTimer();
       checkMilestones();
-      flushSummary();
     }
   });
 
+  /* Finalize reading when the page is being left. */
+
   window.addEventListener("pagehide", function () {
+    if (contentObserver) {
+      contentObserver.disconnect();
+      contentObserver = null;
+    }
+
     stopTimer();
+
     var finalPct = scrollPct();
-    if (finalPct > maxScroll) maxScroll = finalPct;
+
+    if (finalPct > maxScroll) {
+      maxScroll = finalPct;
+    }
+
+    /* Prioritise the final summary request. */
+
     flushSummary();
+
+    /* Check for any remaining milestones. */
+
     checkMilestones();
   });
 
-  window.addEventListener("scroll", function () {
-    if (running) checkMilestones();
-  }, { passive: true });
+  /* Track scrolling while the timer is running. */
 
-  setInterval(function () {
-    if (running) checkMilestones();
+  window.addEventListener("scroll", function () {
+    if (running) {
+      checkMilestones();
+    }
+  }, {
+    passive: true
+  });
+
+  /* Check milestones every five seconds while reading. */
+
+  var milestoneInterval = setInterval(function () {
+    if (running) {
+      checkMilestones();
+    }
   }, 5000);
+
+  /* Start content detection only after all state is initialized. */
+
+  watchContent();
 
 })();

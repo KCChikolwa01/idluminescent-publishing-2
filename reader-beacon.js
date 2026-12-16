@@ -1,15 +1,17 @@
 
 /* ID Luminescent - first-party reader beacon.
  *
- * Repository path: reader-beacon.js  (repository root)
- * Served at:      https://idluminescent.co.za/reader-beacon.js
- * Injected on every HTML page by functions/_middleware.js.
- *
- * Reading engagement starts only after the article or note body is on the page.
+ * Repository path: reader-beacon.js
+ * Served at: https://idluminescent.co.za/reader-beacon.js
+ * Injected by functions/_middleware.js
  */
+
 (function () {
   var ENDPOINT = "https://api.idluminescent.co.za/api/events";
-  var INTERNAL_HOSTS = ["idluminescent.co.za", "www.idluminescent.co.za"];
+  var INTERNAL_HOSTS = [
+    "idluminescent.co.za",
+    "www.idluminescent.co.za"
+  ];
 
   if (
     navigator.doNotTrack === "1" ||
@@ -70,7 +72,8 @@
 
       var id = (window.crypto && crypto.randomUUID)
         ? crypto.randomUUID()
-        : String(Date.now()) + "-" + Math.random().toString(16).slice(2, 10);
+        : String(Date.now()) + "-" +
+          Math.random().toString(16).slice(2, 10);
 
       sessionStorage.setItem(key, id);
       return id;
@@ -84,7 +87,9 @@
       var key = "idl_seen";
       var seen = localStorage.getItem(key) === "1";
 
-      if (!seen) localStorage.setItem(key, "1");
+      if (!seen) {
+        localStorage.setItem(key, "1");
+      }
 
       return seen;
     } catch (e) {
@@ -135,7 +140,8 @@
     return INTERNAL_HOSTS.indexOf(host) !== -1;
   }
 
-  var RETAILER = /amazon\.|takealot\.|exclusivebooks\.|loot\.co\.za|bookdepository\.|kobo\.|barnesandnoble\./;
+  var RETAILER =
+    /amazon\.|takealot\.|exclusivebooks\.|loot\.co\.za|bookdepository\.|kobo\.|barnesandnoble\./;
 
   function isBookLink(href, url) {
     if (RETAILER.test(href)) return true;
@@ -148,13 +154,13 @@
       pathname.indexOf("/books/") === 0;
   }
 
-  /* Record page views. */
+  /* Page view tracking. */
 
   send(base("page_view", {
     loadMs: loadMs()
   }));
 
-  /* Track book clicks and outbound links. */
+  /* Book clicks and outbound links. */
 
   document.addEventListener("click", function (event) {
     var link = event.target && event.target.closest
@@ -166,7 +172,13 @@
     var href = link.getAttribute("href") || "";
 
     if (!href || href.charAt(0) === "#") return;
-    if (href.indexOf("mailto:") === 0 || href.indexOf("tel:") === 0) return;
+
+    if (
+      href.indexOf("mailto:") === 0 ||
+      href.indexOf("tel:") === 0
+    ) {
+      return;
+    }
 
     var url = resolve(href);
 
@@ -186,16 +198,19 @@
 
   window.idlTrack = function (type, extra) {
     if (type !== "subscribe" && type !== "outbound") return;
+
     send(base(type, extra));
   };
 
-  /* Only track reading engagement on article and note pages. */
+  /* Reading engagement applies to article and note pages only. */
 
   var path = location.pathname;
 
   var isContentPage =
-    (path.indexOf("/articles/") === 0 && path !== "/articles/") ||
-    (path.indexOf("/notes/") === 0 && path !== "/notes/");
+    (path.indexOf("/articles/") === 0 &&
+      path !== "/articles/") ||
+    (path.indexOf("/notes/") === 0 &&
+      path !== "/notes/");
 
   if (!isContentPage) return;
 
@@ -217,7 +232,10 @@
 
     var body = document.querySelector(".api-body");
 
-    if (body && body.querySelectorAll("p.api-text").length > 0) {
+    if (
+      body &&
+      body.querySelectorAll("p.api-text").length > 0
+    ) {
       return body;
     }
 
@@ -254,7 +272,7 @@
     lastTick = null;
   }
 
-  /* Calculate the percentage of article content viewed. */
+  /* Calculate percentage of article content viewed. */
 
   function scrollPct() {
     try {
@@ -330,7 +348,7 @@
     }
   }
 
-  /* Send one final reading summary. */
+  /* Send the final reading summary once. */
 
   function flushSummary() {
     if (summarySent || !engagementStarted) return;
@@ -349,7 +367,7 @@
     send(payload);
   }
 
-  /* Start engagement only after actual article text exists. */
+  /* Start tracking only after actual article text exists. */
 
   function beginEngagement() {
     if (engagementStarted) return true;
@@ -392,7 +410,7 @@
     );
   }
 
-  /* Pause and resume the timer when page visibility changes. */
+  /* Pause and resume tracking when page visibility changes. */
 
   document.addEventListener("visibilitychange", function () {
     if (!engagementStarted) return;
@@ -415,8 +433,22 @@
     }
 
     stopTimer();
-    checkMilestones();
+
+    /* Capture the final scroll position. */
+
+    var pct = scrollPct();
+
+    if (pct > maxScroll) {
+      maxScroll = pct;
+    }
+
+    /* Prioritise the summary request. */
+
     flushSummary();
+
+    /* Send remaining milestones afterwards. */
+
+    checkMilestones();
   });
 
   /* Track scrolling while the reader is active. */

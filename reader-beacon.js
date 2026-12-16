@@ -1,4 +1,3 @@
-
 /* ID Luminescent - first-party reader beacon.
  *
  * Repository path: reader-beacon.js (repository root)
@@ -265,9 +264,9 @@
   /* Start and stop the active reading timer. */
 
   function startTimer() {
-    if (running || !engagementStarted) return;
-
+    if (!engagementStarted) return;
     if (document.visibilityState !== "visible") return;
+    if (running) return;
 
     running = true;
     lastTick = Date.now();
@@ -339,7 +338,22 @@
   function checkMilestones() {
     if (!engagementStarted) return;
 
-    var elapsedMs = currentActiveMs();
+    /* Self-heal: if the page is visible but the timer is not running, restart it. */
+    if (!running && document.visibilityState === "visible") {
+      startTimer();
+    }
+
+    /* Materialise the running interval so activeMs never lags behind. */
+    if (running && lastTick !== null) {
+      var delta = Date.now() - lastTick;
+
+      if (delta > 0) {
+        activeMs += delta;
+        lastTick = Date.now();
+      }
+    }
+
+    var elapsedMs = activeMs;
     var seconds = Math.floor(elapsedMs / 1000);
 
     var pendingTime = [];

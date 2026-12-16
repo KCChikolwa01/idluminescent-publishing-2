@@ -1,3 +1,4 @@
+
 /* ID Luminescent - first-party reader beacon.
  *
  * Repository path: reader-beacon.js  (repository root)
@@ -41,7 +42,9 @@
       var nav = performance.getEntriesByType("navigation")[0];
       if (nav && nav.responseEnd) return Math.round(nav.responseEnd);
       var t = performance.timing;
-      if (t && t.responseEnd && t.navigationStart) return Math.round(t.responseEnd - t.navigationStart);
+      if (t && t.responseEnd && t.navigationStart) {
+        return Math.round(t.responseEnd - t.navigationStart);
+      }
       return 0;
     } catch (e) {
       return 0;
@@ -53,9 +56,11 @@
       var key = "idl_session";
       var existing = sessionStorage.getItem(key);
       if (existing) return existing;
+
       var id = (window.crypto && crypto.randomUUID)
         ? crypto.randomUUID()
         : String(Date.now()) + "-" + Math.random().toString(16).slice(2, 10);
+
       sessionStorage.setItem(key, id);
       return id;
     } catch (e) {
@@ -85,9 +90,17 @@
       session: SESSION,
       returning: RETURNING
     };
-    if (extra && extra.target) payload.target = String(extra.target).slice(0, 300);
-    if (extra && typeof extra.loadMs === "number") payload.loadMs = extra.loadMs;
-    if (extra && typeof extra.maxScroll === "number") payload.maxScroll = extra.maxScroll;
+
+    if (extra && extra.target) {
+      payload.target = String(extra.target).slice(0, 300);
+    }
+    if (extra && typeof extra.loadMs === "number") {
+      payload.loadMs = extra.loadMs;
+    }
+    if (extra && typeof extra.maxScroll === "number") {
+      payload.maxScroll = extra.maxScroll;
+    }
+
     return payload;
   }
 
@@ -110,23 +123,33 @@
   function isBookLink(href, url) {
     if (RETAILER.test(href)) return true;
     if (!isInternal(url)) return false;
+
     var pathname = url.pathname;
-    return pathname === "/books" || pathname === "/books/" || pathname.indexOf("/books/") === 0;
+    return pathname === "/books" ||
+           pathname === "/books/" ||
+           pathname.indexOf("/books/") === 0;
   }
 
   send(base("page_view", { loadMs: loadMs() }));
 
   document.addEventListener("click", function (event) {
-    var link = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+    var link = event.target && event.target.closest
+      ? event.target.closest("a[href]")
+      : null;
+
     if (!link) return;
+
     var href = link.getAttribute("href") || "";
     if (!href || href.charAt(0) === "#") return;
     if (href.indexOf("mailto:") === 0 || href.indexOf("tel:") === 0) return;
+
     var url = resolve(href);
+
     if (isBookLink(href, url)) {
       send(base("book_click", { target: href }));
       return;
     }
+
     if (url && !isInternal(url)) {
       send(base("outbound", { target: href }));
     }
@@ -138,55 +161,35 @@
   };
 
   var path = location.pathname;
-  var isContentPage = (path.indexOf("/articles/") === 0 && path !== "/articles/") ||
-                      (path.indexOf("/notes/") === 0 && path !== "/notes/");
+  var isContentPage =
+    (path.indexOf("/articles/") === 0 && path !== "/articles/") ||
+    (path.indexOf("/notes/") === 0 && path !== "/notes/");
+
   if (!isContentPage) return;
 
-  function contentRoot() {
-    var body = document.querySelector("#api-box .api-body, article .api-body, .api-body");
-    if (body && ((body.textContent || "").trim().length > 40 || body.offsetHeight > 80)) return body;
-    var box = document.getElementById("api-box");
-    if (box && box.querySelectorAll("p").length >= 2 && (box.textContent || "").trim().length > 80) return box;
-    return null;
-  }
+  /* Reading engagement begins only when rendered article text exists. */
 
   var root = null;
-  var openedAt = Date.now();
-  var watching = false;
+  var engagementStarted = false;
+  var contentObserver = null;
 
-  function arm() {
-    root = contentRoot();
-    if (!root) return false;
-    if (document.visibilityState === "visible") {
-      activeMs = Math.max(activeMs, Date.now() - openedAt);
-      startTimer();
-    }
-    checkMilestones();
-    return true;
-  }
+  function contentRoot() {
+    var box = document.getElementById("api-box");
 
-  function watchContent() {
-    if (arm() || watching) return;
-    watching = true;
-    var host = document.getElementById("api-box") || document.body;
-    var obs = null;
-    if (window.MutationObserver) {
-      obs = new MutationObserver(function () {
-        if (arm()) {
-          obs.disconnect();
-          clearInterval(contentPoll);
-        }
-      });
-      obs.observe(host, { childList: true, subtree: true });
+    if (
+      box &&
+      box.querySelectorAll(".api-body p.api-text").length > 0
+    ) {
+      return box;
     }
-    var contentTries = 0;
-    var contentPoll = setInterval(function () {
-      contentTries++;
-      if (arm() || contentTries >= 80) {
-        clearInterval(contentPoll);
-        if (obs) obs.disconnect();
-      }
-    }, 250);
+
+    var body = document.querySelector(".api-body");
+
+    if (body && body.querySelectorAll("p.api-text").length > 0) {
+      return body;
+    }
+
+    return null;
   }
 
   var TIME_MILESTONES = [15, 30, 60, 120];
@@ -201,13 +204,15 @@
   var summarySent = false;
 
   function startTimer() {
-    if (running) return;
+    if (running || !engagementStarted) return;
+
     running = true;
     lastTick = Date.now();
   }
 
   function stopTimer() {
     if (!running) return;
+
     activeMs += Date.now() - lastTick;
     running = false;
     lastTick = null;
@@ -216,12 +221,19 @@
   function scrollPct() {
     try {
       if (!root) return 0;
+
       var rect = root.getBoundingClientRect();
-      var top = rect.top + (window.pageYOffset || document.documentElement.scrollTop || 0);
+      var top = rect.top +
+        (window.pageYOffset || document.documentElement.scrollTop || 0);
+
       var height = root.offsetHeight;
       if (!height) return 0;
-      var viewportBottom = (window.pageYOffset || 0) + (window.innerHeight || 0);
+
+      var viewportBottom =
+        (window.pageYOffset || 0) + (window.innerHeight || 0);
+
       var seen = viewportBottom - top;
+
       return Math.max(0, Math.min(100, Math.round((seen / height) * 100)));
     } catch (e) {
       return 0;
@@ -230,34 +242,98 @@
 
   function checkMilestones() {
     var seconds = Math.floor(activeMs / 1000);
+
     for (var i = 0; i < TIME_MILESTONES.length; i++) {
       var m = TIME_MILESTONES[i];
+
       if (seconds >= m && !sentTime[m]) {
         sentTime[m] = true;
-        send(base("read_time", { target: String(m), loadMs: activeMs }));
+        send(base("read_time", {
+          target: String(m),
+          loadMs: activeMs
+        }));
       }
     }
+
     var pct = scrollPct();
-    if (pct > maxScroll) maxScroll = pct;
+
+    if (pct > maxScroll) {
+      maxScroll = pct;
+    }
+
     for (var j = 0; j < SCROLL_MILESTONES.length; j++) {
       var s = SCROLL_MILESTONES[j];
+
       if (maxScroll >= s && !sentScroll[s]) {
         sentScroll[s] = true;
-        send(base("scroll_depth", { target: String(s), loadMs: activeMs }));
+        send(base("scroll_depth", {
+          target: String(s),
+          loadMs: activeMs
+        }));
       }
     }
   }
 
   function flushSummary() {
-    if (summarySent || !root) return;
+    if (summarySent || !engagementStarted) return;
+
     summarySent = true;
-    var payload = base("read_summary", { loadMs: activeMs, maxScroll: maxScroll });
-    if (maxScroll >= 100) payload.target = "end";
+
+    var payload = base("read_summary", {
+      loadMs: activeMs,
+      maxScroll: maxScroll
+    });
+
+    if (maxScroll >= 100) {
+      payload.target = "end";
+    }
+
     send(payload);
   }
 
+  function beginEngagement() {
+    if (engagementStarted) return true;
+
+    root = contentRoot();
+
+    if (!root) return false;
+
+    engagementStarted = true;
+
+    if (document.visibilityState === "visible") {
+      startTimer();
+    }
+
+    checkMilestones();
+
+    if (contentObserver) {
+      contentObserver.disconnect();
+      contentObserver = null;
+    }
+
+    return true;
+  }
+
+  function watchContent() {
+    if (beginEngagement()) return;
+    if (!window.MutationObserver || !document.body) return;
+
+    contentObserver = new MutationObserver(function () {
+      beginEngagement();
+    });
+
+    contentObserver.observe(
+      document.getElementById("api-box") || document.body,
+      {
+        childList: true,
+        subtree: true
+      }
+    );
+  }
+
   document.addEventListener("visibilitychange", function () {
-    if (!root) return;
+    if (!engagementStarted) return;
+
     if (document.visibilityState === "visible") {
       startTimer();
     } else {
@@ -268,17 +344,26 @@
   });
 
   window.addEventListener("pagehide", function () {
+    if (contentObserver) {
+      contentObserver.disconnect();
+      contentObserver = null;
+    }
+
     stopTimer();
     checkMilestones();
     flushSummary();
   });
 
   window.addEventListener("scroll", function () {
-    if (running) checkMilestones();
+    if (running) {
+      checkMilestones();
+    }
   }, { passive: true });
 
   setInterval(function () {
-    if (running) checkMilestones();
+    if (running) {
+      checkMilestones();
+    }
   }, 5000);
 
   watchContent();

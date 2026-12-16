@@ -166,6 +166,7 @@ function addSiteScripts(html) {
   if (html.indexOf("/lumine.js") === -1) scripts += '<script src="/lumine.js" defer></script>';
   if (html.indexOf("/sponsors.js") === -1) scripts += '<script src="/sponsors.js" defer></script>';
   if (html.indexOf("/reader-beacon.js") === -1) scripts += '<script src="/reader-beacon.js" defer></script>';
+  if (html.indexOf("/search.js") === -1) scripts += '<script src="/search.js" defer></script>';
   return scripts ? html.replace("</body>", scripts + "</body>") : html;
 }
 

@@ -1395,28 +1395,65 @@ body .api-list .post:has(+ .api-card-actions) {
     font-size: 18px;
   }
 }
-/* Dark mode: keep identity heroes from stretching */
-@media (prefers-color-scheme: dark) {
-  .idl-hero {
-    overflow: hidden;
-  }
-  .idl-hero img {
-    display: block !important;
-    width: min(1100px, calc(100% - 42px)) !important;
-    max-width: 100% !important;
-    height: auto !important;
-    max-height: none !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    aspect-ratio: 16 / 9 !important;
-    object-fit: cover !important;
-    object-position: center !important;
-    border-radius: 13px;
-  }
+
+/* ---------- page identity heroes ---------- */
+.idl-hero {
+  margin: 0;
+  padding: 21px 0 8px;
 }
-@media (prefers-color-scheme: dark) and (max-width: 700px) {
+
+.idl-hero img {
+  display: block;
+  width: min(1100px, calc(100% - 42px));
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+  margin: 0 auto;
+  border-radius: 13px;
+}
+
+.idl-hero figcaption {
+  padding-top: 21px;
+  padding-bottom: 13px;
+}
+
+.idl-hero h2 {
+  font-family: var(--serif);
+  font-weight: 800;
+  font-size: 34px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin: 0 0 13px;
+  color: var(--ink);
+}
+
+.idl-hero p {
+  margin: 0;
+  max-width: 40em;
+  font-size: 21px;
+  line-height: 1.618;
+  color: var(--soft);
+}
+
+@media (max-width: 700px) {
+  .idl-hero {
+    padding-top: 13px;
+  }
+
   .idl-hero img {
-    width: calc(100% - 26px) !important;
+    width: calc(100% - 26px);
+    height: auto;
+    aspect-ratio: auto;
+    object-fit: contain;
     border-radius: 10px;
+  }
+
+  .idl-hero h2 {
+    font-size: 26px;
+  }
+
+  .idl-hero p {
+    font-size: 18px;
   }
 }

@@ -226,6 +226,19 @@
   }
 }
 </style>
+<style id="idl-hero-style">
+.idl-hero{margin:0;padding:21px 0 8px}
+.idl-hero img{display:block;width:min(1100px,calc(100% - 42px));height:auto;margin:0 auto;aspect-ratio:16/9;object-fit:cover;border-radius:13px}
+.idl-hero figcaption{padding-top:21px;padding-bottom:13px}
+.idl-hero h2{font-family:"Source Serif 4",Georgia,serif;font-weight:800;font-size:34px;line-height:1.15;letter-spacing:-.02em;margin:0 0 13px;color:var(--ink)}
+.idl-hero p{margin:0;max-width:40em;font-size:21px;line-height:1.618;color:var(--soft)}
+@media (max-width:700px){
+  .idl-hero{padding-top:13px}
+  .idl-hero img{width:calc(100% - 26px);border-radius:10px}
+  .idl-hero h2{font-size:26px}
+  .idl-hero p{font-size:18px}
+}
+</style>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -263,6 +276,13 @@
   </div>
   <nav id="mnav" aria-label="Mobile"><a href="/">Home</a><a href="/books/">Books</a><a href="/series/">Series</a><a href="/articles/">Articles</a><a href="/notes/">Notes</a><a href="/about/">About</a><a href="/books/" style="color:var(--flame)">Shop now</a></nav>
 </header>
+<figure class="idl-hero">
+  <img src="/identity/home-hero.jpg" alt="A person looking towards morning light, symbolising human discovery." width="1600" height="900" decoding="async" fetchpriority="high">
+  <figcaption class="wrap">
+    <h2>The Human Experience, Worth Exploring.</h2>
+    <p>An exploration of the inner world, the human heart, identity, love and the relationships that shape our experience of life.</p>
+  </figcaption>
+</figure>
 <main>
 <section class="hero">
   <div class="wrap">
@@ -330,6 +350,13 @@
 <script>window.API_MODE="home"</script>
 <script src="/api.js"></script>
 
+<figure class="idl-hero" id="shop">
+  <img src="/identity/shop-hero.jpg" alt="A collection of books in a warm literary setting." width="1600" height="900" decoding="async" loading="lazy">
+  <figcaption class="wrap">
+    <h2>Discover Your Next Read.</h2>
+    <p>Explore publications that invite you to look beyond the familiar and discover perspectives worth exploring.</p>
+  </figcaption>
+</figure>
 <section class="shelf" id="more-books">
   <div class="wrap">
     <div class="shelf-head">

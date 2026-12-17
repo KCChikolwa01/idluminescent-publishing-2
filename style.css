@@ -1340,3 +1340,15 @@ body .api-list .post:has(+ .api-card-actions) {
     padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
   }
 }
+/* ---------- page identity heroes ---------- */
+.idl-hero{margin:0;padding:21px 0 8px}
+.idl-hero img{display:block;width:min(1100px,calc(100% - 42px));height:auto;margin:0 auto;aspect-ratio:16/9;object-fit:cover;border-radius:13px}
+.idl-hero figcaption{padding-top:21px;padding-bottom:13px}
+.idl-hero h2{font-family:var(--serif);font-weight:800;font-size:34px;line-height:1.15;letter-spacing:-.02em;margin:0 0 13px;color:var(--ink)}
+.idl-hero p{margin:0;max-width:40em;font-size:21px;line-height:1.618;color:var(--soft)}
+@media (max-width:700px){
+  .idl-hero{padding-top:13px}
+  .idl-hero img{width:calc(100% - 26px);border-radius:10px}
+  .idl-hero h2{font-size:26px}
+  .idl-hero p{font-size:18px}
+}

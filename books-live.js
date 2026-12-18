@@ -111,17 +111,29 @@
     return svg;
   }
 
+  function coverSrc(book) {
+    var remote = book.cover_image || book.cover_url || "";
+    if (remote) return remote;
+    var key = FORMAT_KEY[book.id] || slug(book.title);
+    if (!key) return "";
+    if (key === "the-call-to-existence") key = "the-call";
+    return "/covers/" + key + ".jpg";
+  }
+
   function coverLink(book, className) {
     var link = document.createElement("a");
     link.className = className || "cover";
     link.href = bookHref(book);
     link.setAttribute("aria-label", book.title || "Book");
-    if (book.cover_url) {
+    var src = coverSrc(book);
+    if (src) {
       var img = document.createElement("img");
       img.className = "real";
-      img.src = book.cover_url;
+      img.src = src;
       img.alt = "Cover of " + (book.title || "book");
       img.loading = "lazy";
+      img.referrerPolicy = "no-referrer";
+      img.onerror = function () { this.remove(); };
       link.appendChild(img);
     }
     var ring = document.createElement("div");
@@ -150,6 +162,13 @@
         var url = fromJson[label];
         if (!url) return;
         links.push({ label: cap(label), url: url, store: storeOf(label, url) });
+      });
+    }
+    if (book.links && book.links.length) {
+      book.links.forEach(function (item) {
+        if (!item || !item.url) return;
+        var label = item.retailer || item.format || "Open";
+        links.push({ label: cap(label), url: item.url, store: storeOf(label, item.url) });
       });
     }
     if (book.buy_url) links.push({ label: "Buy", url: book.buy_url, store: storeOf("buy", book.buy_url) });

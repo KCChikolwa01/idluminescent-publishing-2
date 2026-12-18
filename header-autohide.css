@@ -1,0 +1,40 @@
+/* header-autohide.css — smart auto-hiding site header
+ *
+ * Pairs with /header-autohide.js. The JS adds `.has-autohide` to the header
+ * once it has confirmed the header is `position: sticky` or `fixed`, and
+ * toggles `.is-header-hidden` while the reader scrolls down.
+ *
+ * Nothing here changes the header's design: no colours, no logo, no
+ * typography, no navigation. Only `transform` is animated, so the header
+ * never reflows and never leaves a gap behind it (a sticky/fixed element
+ * reserves no space in the document once it is translated off-screen).
+ *
+ * Reversible: delete this file and its <link>, and the header is exactly
+ * as it was.
+ */
+
+header.bar.has-autohide,
+.site-header.has-autohide {
+  /* translateY(0) is the resting state so the slide can transition.
+     Only transform is animated — no layout properties. */
+  transform: translateY(0);
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
+}
+
+header.bar.has-autohide.is-header-hidden,
+.site-header.has-autohide.is-header-hidden {
+  transform: translateY(-100%);
+  /* Never let an off-screen header swallow taps or focus. */
+  pointer-events: none;
+}
+
+/* Reduced motion: keep the behaviour, drop the animation. The header still
+   hides on scroll down and returns on scroll up, just without the slide. */
+@media (prefers-reduced-motion: reduce) {
+  header.bar.has-autohide,
+  .site-header.has-autohide {
+    transition: none;
+    will-change: auto;
+  }
+}

@@ -40,14 +40,14 @@ function firstImage(item) {
 }
 
 function setMeta(html, attr, key, value) {
-  var tag = "<meta " + attr + '=\"' + key + '\" content=\"' + escapeHtml(value) + '\">';
-  var re = new RegExp("<meta\\s+" + attr + '=\"' + key + '\"\\s+content=\"[^\"]*\"[^>]*>', "i");
+  var tag = "<meta " + attr + '="' + key + '" content="' + escapeHtml(value) + '">';
+  var re = new RegExp("<meta\\s+" + attr + '="' + key + '"\\s+content="[^"]*"[^>]*>', "i");
   if (re.test(html)) return html.replace(re, tag);
   return html.replace(/<\/head>/i, "\n" + tag + "\n</head>");
 }
 
 function readMeta(html, attr, key) {
-  var re = new RegExp("<meta\\s+" + attr + '=\"' + key + '\"\\s+content=\"([^\"]*)\"[^>]*>', "i");
+  var re = new RegExp("<meta\\s+" + attr + '="' + key + '"\\s+content="([^"]*)"[^>]*>', "i");
   var match = html.match(re);
   return match ? match[1] : "";
 }
@@ -66,7 +66,7 @@ function pageDefaults(html, url) {
   var title = titleMatch ? decodeHtml(titleMatch[1].trim()) : "ID Luminescent Publishing";
   var description = decodeHtml(readMeta(html, "name", "description") || readMeta(html, "property", "og:description"));
   var image = absoluteUrl(decodeHtml(readMeta(html, "property", "og:image")), SITE + "/og.jpg");
-  var canonicalMatch = html.match(/<link\s+[^>]*rel=\"canonical\"[^>]*href=\"([^\"]+)\"[^>]*>/i);
+  var canonicalMatch = html.match(/<link\s+[^>]*rel="canonical"[^>]*href="([^"]+)"[^>]*>/i);
   var canonical = absoluteUrl(canonicalMatch ? decodeHtml(canonicalMatch[1]) : "", url.origin + url.pathname + url.search);
   var articlePath = url.pathname.indexOf("/articles/") === 0 && url.pathname !== "/articles/";
   return {
@@ -170,6 +170,21 @@ function addSiteScripts(html) {
   return scripts ? html.replace("</body>", scripts + "</body>") : html;
 }
 
+/* Smart auto-hiding header: stylesheet in <head>, script before </body>.
+   Injected here so every page that renders the shared header gets the
+   behaviour — home, books, series, articles, notes, newsletter, about,
+   contact, support, sponsorship and the reader pages — with no per-page
+   edits. Remove this function and its call (plus the two files) to revert. */
+function addHeaderAutoHide(html) {
+  if (html.indexOf("/header-autohide.css") === -1) {
+    html = html.replace(/<\/head>/i, '<link rel="stylesheet" href="/header-autohide.css">\n</head>');
+  }
+  if (html.indexOf("/header-autohide.js") === -1) {
+    html = html.replace(/<\/body>/i, '<script src="/header-autohide.js" defer></script>\n</body>');
+  }
+  return html;
+}
+
 export async function onRequest(context) {
   var response = await context.next();
   var type = response.headers.get("content-type") || "";
@@ -179,6 +194,7 @@ export async function onRequest(context) {
   html = await socialMetadata(html, url);
   html = addBooksCatalogue(html, url);
   html = addSiteScripts(html);
+  html = addHeaderAutoHide(html);
   var headers = new Headers(response.headers);
   headers.delete("content-length");
   return new Response(html, { status: response.status, headers: headers });

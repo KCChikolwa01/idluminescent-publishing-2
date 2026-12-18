@@ -68,80 +68,60 @@
     if (value.indexOf("kobo") !== -1) return "kobo";
     if (value.indexOf("eleven") !== -1) return "eleven";
     if (value.indexOf("kindle") !== -1) return "kindle";
-    if (value.indexOf("amazon") !== -1 || value.indexOf("a.co") !== -1) return "amazon";
+    if (value.indexOf("amazon") !== -1) return "amazon";
     return "";
   }
 
-  function storeMark(kind) {
-    var spec = STORES[kind];
-    if (!spec) return null;
-    var label = spec[0];
-    var width = Math.max(78, Math.round(label.length * 7.4 + 18));
+  function storeMark(store) {
+    var meta = STORES[store];
+    if (!meta) return null;
+    var img = document.createElement("img");
+    img.className = "store-logo";
+    img.alt = meta[0];
+    img.src = "/store/" + store + ".svg";
+    img.onerror = function () {
+      this.onerror = null;
+      this.replaceWith(fallbackMark(meta));
+    };
+    return img;
+  }
+
+  function fallbackMark(meta) {
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 " + width + " 22");
     svg.setAttribute("class", "store-logo");
-    svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", label);
+    svg.setAttribute("viewBox", "0 0 80 24");
+    svg.setAttribute("width", "80");
+    svg.setAttribute("height", "24");
     var rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    rect.setAttribute("width", String(width));
-    rect.setAttribute("height", "22");
-    rect.setAttribute("rx", "5");
-    rect.setAttribute("fill", spec[1]);
+    rect.setAttribute("width", "80");
+    rect.setAttribute("height", "24");
+    rect.setAttribute("rx", "4");
+    rect.setAttribute("fill", meta[1]);
     var text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    text.setAttribute("x", String(width / 2));
-    text.setAttribute("y", "15");
+    text.setAttribute("x", "40");
+    text.setAttribute("y", "16");
     text.setAttribute("text-anchor", "middle");
-    text.setAttribute("fill", spec[2]);
-    text.setAttribute("font-family", "Arial, Helvetica, sans-serif");
-    text.setAttribute("font-size", label.length > 12 ? "9" : "11");
+    text.setAttribute("fill", meta[2]);
+    text.setAttribute("font-size", "10");
+    text.setAttribute("font-family", "Inter,Arial,sans-serif");
     text.setAttribute("font-weight", "700");
-    text.textContent = label;
+    text.textContent = meta[0];
     svg.appendChild(rect);
     svg.appendChild(text);
     return svg;
   }
 
-  function shopLinks(book, formats) {
-    var saved = (book.links || []).filter(function (link) {
-      return link && /^https?:\/\//i.test(link.url || "");
-    }).map(function (link) {
-      var format = cap(link.format);
-      var retailer = String(link.retailer || "").trim();
-      return {
-        label: format && retailer ? format + " · " + retailer : (format || retailer || "Buy"),
-        format: format,
-        url: link.url,
-        store: storeOf(retailer + " " + format, link.url)
-      };
-    });
-    if (saved.length) return saved;
-    var row = formats && formats[FORMAT_KEY[book.id]];
-    if (!row) return [];
-    return ["paperback", "ebook", "audiobook"].filter(function (key) {
-      return row[key] && /^https?:\/\//i.test(row[key]);
-    }).map(function (key) {
-      return {
-        label: cap(key),
-        format: cap(key),
-        url: row[key],
-        store: storeOf(key, row[key])
-      };
-    });
-  }
-
   function coverLink(book, className) {
     var link = document.createElement("a");
-    link.className = className;
+    link.className = className || "cover";
     link.href = bookHref(book);
-    link.setAttribute("aria-label", book.title);
-    if (book.cover_image) {
+    link.setAttribute("aria-label", book.title || "Book");
+    if (book.cover_url) {
       var img = document.createElement("img");
       img.className = "real";
-      img.src = book.cover_image;
-      img.alt = "Cover of " + book.title;
+      img.src = book.cover_url;
+      img.alt = "Cover of " + (book.title || "book");
       img.loading = "lazy";
-      img.referrerPolicy = "no-referrer";
-      img.onerror = function () { img.remove(); };
       link.appendChild(img);
     }
     var ring = document.createElement("div");
@@ -150,7 +130,7 @@
     var title = document.createElement("div");
     var ct = document.createElement("div");
     ct.className = "ct";
-    ct.textContent = book.title;
+    ct.textContent = book.title || "";
     title.appendChild(ct);
     var author = document.createElement("div");
     author.className = "cb";
@@ -161,15 +141,38 @@
     return link;
   }
 
+  function shopLinks(book, formats) {
+    var links = [];
+    var key = FORMAT_KEY[book.id] || slug(book.title);
+    var fromJson = formats[key] || formats[String(book.id)] || null;
+    if (fromJson && typeof fromJson === "object") {
+      Object.keys(fromJson).forEach(function (label) {
+        var url = fromJson[label];
+        if (!url) return;
+        links.push({ label: cap(label), url: url, store: storeOf(label, url) });
+      });
+    }
+    if (book.buy_url) links.push({ label: "Buy", url: book.buy_url, store: storeOf("buy", book.buy_url) });
+    if (book.amazon_url) links.push({ label: "Amazon", url: book.amazon_url, store: "amazon" });
+    if (book.kobo_url) links.push({ label: "Kobo", url: book.kobo_url, store: "kobo" });
+    if (book.apple_url) links.push({ label: "Apple Books", url: book.apple_url, store: "apple" });
+    if (book.eleven_url) links.push({ label: "ElevenReader", url: book.eleven_url, store: "eleven" });
+    var seen = {};
+    return links.filter(function (item) {
+      if (!item.url || seen[item.url]) return false;
+      seen[item.url] = true;
+      return true;
+    });
+  }
+
   function renderLibrary(books, formats) {
     var grid = document.querySelector("#library .grid");
     if (!grid) return;
     grid.textContent = "";
     books.forEach(function (book, index) {
-      if (!book || !book.title) return;
+      if (!book) return;
       var card = document.createElement("article");
       card.className = "book";
-      card.setAttribute("data-book-card", slug(book.title));
       card.appendChild(coverLink(book, "cover g" + (index % 6)));
       var series = seriesOf(book);
       if (series) {
@@ -181,8 +184,6 @@
       var h3 = document.createElement("h3");
       var titleLink = document.createElement("a");
       titleLink.href = bookHref(book);
-      titleLink.style.textDecoration = "none";
-      titleLink.style.color = "inherit";
       titleLink.textContent = book.title;
       h3.appendChild(titleLink);
       card.appendChild(h3);
@@ -196,26 +197,23 @@
       if (links.length) {
         var row = document.createElement("div");
         row.className = "book-formats";
-        row.setAttribute("aria-label", "Available formats for " + book.title);
         links.forEach(function (item) {
           var a = document.createElement("a");
           a.className = "store-mark";
           a.href = item.url;
           a.target = "_blank";
           a.rel = "noopener noreferrer";
-          a.setAttribute("aria-label", item.label);
+          a.title = item.label;
           var mark = storeMark(item.store);
           if (mark) a.appendChild(mark);
           else {
-            var name = document.createElement("b");
+            var name = document.createElement("span");
             name.textContent = item.label;
             a.appendChild(name);
           }
-          if (item.format) {
-            var caption = document.createElement("span");
-            caption.textContent = item.format;
-            a.appendChild(caption);
-          }
+          var caption = document.createElement("span");
+          caption.textContent = item.label;
+          a.appendChild(caption);
           row.appendChild(a);
         });
         card.appendChild(row);
@@ -354,6 +352,78 @@
     page.appendChild(coverCol);
     page.appendChild(copy);
     box.appendChild(page);
+
+    var related = books.filter(function (item) {
+      return item && item.id !== book.id && seriesOf(item) && seriesOf(item) === series;
+    });
+    if (!related.length) {
+      related = books.filter(function (item) {
+        return item && item.id !== book.id;
+      }).slice(0, 4);
+    } else {
+      related = related.slice(0, 4);
+    }
+    if (related.length) {
+      var shelf = document.createElement("section");
+      shelf.className = "shelf";
+      shelf.style.marginTop = "34px";
+      var wrap = document.createElement("div");
+      wrap.className = "wrap";
+      wrap.style.padding = "0";
+      var head = document.createElement("div");
+      head.className = "shelf-head";
+      var headText = document.createElement("div");
+      var label = document.createElement("p");
+      label.className = "label";
+      label.style.marginBottom = "8px";
+      label.textContent = series ? "From the same series" : "Also from the house";
+      var h2r = document.createElement("h2");
+      h2r.textContent = series ? series : "More books";
+      headText.appendChild(label);
+      headText.appendChild(h2r);
+      head.appendChild(headText);
+      var all = document.createElement("a");
+      all.className = "btn btn-line";
+      all.href = series === "Inner Landscape" ? "/series/inner-landscape/" : (series === "Self-Aware Soul" ? "/series/self-aware-soul/" : "/books/");
+      all.textContent = series ? "View the series" : "All books";
+      head.appendChild(all);
+      var grid = document.createElement("div");
+      grid.className = "grid";
+      related.forEach(function (item, index) {
+        var card = document.createElement("article");
+        card.className = "book";
+        card.appendChild(coverLink(item, "cover g" + (index % 6)));
+        var itemSeries = seriesOf(item);
+        if (itemSeries) {
+          var fmt = document.createElement("p");
+          fmt.className = "fmt";
+          fmt.textContent = itemSeries;
+          card.appendChild(fmt);
+        }
+        var h3 = document.createElement("h3");
+        var titleLink = document.createElement("a");
+        titleLink.href = bookHref(item);
+        titleLink.textContent = item.title;
+        h3.appendChild(titleLink);
+        card.appendChild(h3);
+        if (item.subtitle) {
+          var sub = document.createElement("p");
+          sub.className = "sub";
+          sub.textContent = item.subtitle;
+          card.appendChild(sub);
+        }
+        var open = document.createElement("a");
+        open.className = "btn btn-glow btn-sm btn-block";
+        open.href = bookHref(item);
+        open.textContent = "Open the book";
+        card.appendChild(open);
+        grid.appendChild(card);
+      });
+      wrap.appendChild(head);
+      wrap.appendChild(grid);
+      shelf.appendChild(wrap);
+      box.appendChild(shelf);
+    }
   }
 
   Promise.all([

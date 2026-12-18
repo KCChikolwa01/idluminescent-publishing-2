@@ -14,7 +14,8 @@
     9: "afflictions-of-the-heart",
     10: "the-resilient-heart",
     11: "divine-by-nature",
-    12: "the-wanting-within"
+    12: "the-wanting-within",
+    13: "the-heart-that-watched-the-door"
   };
   var SERIES = {
     12: "Inner Landscape",
@@ -112,12 +113,10 @@
   }
 
   function coverSrc(book) {
-    var remote = book.cover_image || book.cover_url || "";
-    if (remote) return remote;
     var key = FORMAT_KEY[book.id] || slug(book.title);
-    if (!key) return "";
     if (key === "the-call-to-existence") key = "the-call";
-    return "/covers/" + key + ".jpg";
+    if (key) return "/covers/" + key + ".jpg";
+    return book.cover_image || book.cover_url || "";
   }
 
   function coverLink(book, className) {
@@ -133,7 +132,15 @@
       img.alt = "Cover of " + (book.title || "book");
       img.loading = "lazy";
       img.referrerPolicy = "no-referrer";
-      img.onerror = function () { this.remove(); };
+      img.onerror = function () {
+        var remote = book.cover_image || book.cover_url || "";
+        if (remote && this.src.indexOf("/covers/") !== -1) {
+          this.onerror = function () { this.remove(); };
+          this.src = remote;
+          return;
+        }
+        this.remove();
+      };
       link.appendChild(img);
     }
     var ring = document.createElement("div");

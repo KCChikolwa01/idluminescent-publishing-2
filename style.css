@@ -1457,3 +1457,34 @@ body .api-list .post:has(+ .api-card-actions) {
     font-size: 18px;
   }
 }
+/* Library cards: cover, series, title, one button */
+#library .book-formats {
+  display: none;
+}
+#library .book h3,
+#library .book h3 a {
+  text-decoration: none;
+  border: 0;
+  box-shadow: none;
+}
+#library .grid.wide {
+  gap: var(--s4) var(--s3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+}
+#library .book {
+  gap: var(--s2);
+}
+@media (max-width: 700px) {
+  #library .grid,
+  #library .grid.wide {
+    grid-template-columns: 1fr;
+    gap: var(--s4);
+    max-width: 28rem;
+    margin-inline: auto;
+  }
+  #library .book .cover {
+    width: 61.8%;
+    max-width: 280px;
+    margin-inline: auto;
+  }
+}

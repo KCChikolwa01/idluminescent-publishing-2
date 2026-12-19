@@ -1364,6 +1364,8 @@
   }
 
   function appendArticleSignup(parent) {
+    /* Prefer the static #newsletter block (Sender only fills forms present at load). */
+    if (document.querySelector("#newsletter .sender-form-field, section#newsletter")) return;
     if (!parent || parent.querySelector(".api-signup")) return;
     ensureSenderScript();
     var box = el("aside", "api-signup");

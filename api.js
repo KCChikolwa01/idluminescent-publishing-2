@@ -490,12 +490,28 @@
     return fig;
   }
 
+  function spreadLoose(paras, loose) {
+    var n = loose.length;
+    var total = paras.length;
+    return loose.map(function (pic, index) {
+      var after = Math.round(((index + 1) * total) / (n + 1));
+      if (after < 1) after = 1;
+      if (after > total) after = total;
+      return { url: pic.url, alt: pic.alt || "", after: after };
+    });
+  }
+
   function appendPlaced(parent, content, placements) {
     var pics = placements || [];
     var positioned = pics.filter(function (pic) {
       return pic.after !== null && pic.after !== undefined && Number(pic.after) >= 1;
     });
     var loose = pics.filter(function (pic) { return positioned.indexOf(pic) === -1; });
+    var paras = splitParagraphs(content);
+    if (!positioned.length && loose.length && paras.length) {
+      positioned = spreadLoose(paras, loose);
+      loose = [];
+    }
     loose.forEach(function (pic) { parent.appendChild(makeFigure(pic)); });
     if (!positioned.length) {
       if (String(content || "").trim()) {
@@ -1326,7 +1342,7 @@
       by.appendChild(who);
       box.appendChild(by);
       addCardActions(box, it, "", articleShareUrl(it), "article");
-      appendPlaced(box, it.content || "", placementList(it).slice(0, 2));
+      appendPlaced(box, it.content || "", placementList(it));
       appendPromo(box, it.book_promo);
       appendAckSponsorship(box, it);
       appendArticleSignup(box);

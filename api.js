@@ -490,15 +490,20 @@
     return fig;
   }
 
-  function spreadLoose(paras, loose) {
-    var n = loose.length;
+  /* First loose picture stays at the top; remaining ones sit mid-article. */
+  function assignLoosePositions(paras, loose) {
+    if (!loose.length) return { top: [], mid: [] };
+    if (loose.length === 1) return { top: [loose[0]], mid: [] };
+    var top = [loose[0]];
+    var rest = loose.slice(1);
     var total = paras.length;
-    return loose.map(function (pic, index) {
-      var after = Math.round(((index + 1) * total) / (n + 1));
+    var mid = rest.map(function (pic, index) {
+      var after = Math.round(((index + 1) * total) / (rest.length + 1));
       if (after < 1) after = 1;
       if (after > total) after = total;
       return { url: pic.url, alt: pic.alt || "", after: after };
     });
+    return { top: top, mid: mid };
   }
 
   function appendPlaced(parent, content, placements) {
@@ -509,8 +514,9 @@
     var loose = pics.filter(function (pic) { return positioned.indexOf(pic) === -1; });
     var paras = splitParagraphs(content);
     if (!positioned.length && loose.length && paras.length) {
-      positioned = spreadLoose(paras, loose);
-      loose = [];
+      var assigned = assignLoosePositions(paras, loose);
+      loose = assigned.top;
+      positioned = assigned.mid;
     }
     loose.forEach(function (pic) { parent.appendChild(makeFigure(pic)); });
     if (!positioned.length) {

@@ -79,8 +79,8 @@ async function published(kind) {
 function itemUrl(type, slug) {
   slug = String(slug || "").trim();
   if (!slug) return SITE + "/";
-  if (type === "article") return SITE + "/articles/read/?slug=" + encodeURIComponent(slug);
-  if (type === "note") return SITE + "/notes/read/?slug=" + encodeURIComponent(slug);
+  if (type === "article") return SITE + "/articles/" + encodeURIComponent(slug) + "/";
+  if (type === "note") return SITE + "/notes/" + encodeURIComponent(slug) + "/";
   return SITE + "/newsletter/";
 }
 
@@ -91,24 +91,50 @@ function normalizeItem(item, type) {
     slug: String(item.slug || "").trim(),
     excerpt: String(item.excerpt || "").trim(),
     content: String(item.content || "").trim(),
-    url: itemUrl(type, item.slug)
+    url: itemUrl(type, item.slug),
+    time: itemTime(item) || 0
   };
+}
+
+var BOOK_SLUGS = {
+  "the heart that watched the door": "the-heart-that-watched-the-door",
+  "the relational heart": "the-relational-heart",
+  "a worn heart": "a-worn-heart",
+  "a loving heart": "a-loving-heart",
+  "the ungrounded heart": "the-ungrounded-heart",
+  "the call": "the-call",
+  "the call to existence": "the-call",
+  "our identity": "our-identity",
+  "identity attacking weapons": "identity-attacking-weapons",
+  "character assassination": "character-assassination",
+  "afflictions of the heart": "afflictions-of-the-heart",
+  "the resilient heart": "the-resilient-heart",
+  "divine by nature": "divine-by-nature",
+  "the wanting within": "the-wanting-within"
+};
+
+function bookSlug(title, slug) {
+  var given = String(slug || "").trim();
+  if (given) return given;
+  return BOOK_SLUGS[normTitle(title)] || "";
 }
 
 function normalizeBook(book) {
   var title = String(book.title || "").trim();
-  var slug = String(book.slug || "").trim();
+  var slug = bookSlug(title, book.slug);
   var series = String(book.series_name || "").trim();
   var position = book.series_position;
+  var subtitle = String(book.subtitle || "").trim();
   var description = String(book.description || "").trim();
   var blurb = series ? (series + " series" + (position ? ", book " + position : "") + ".") : "";
   return {
     type: "book",
     title: title,
     slug: slug,
-    excerpt: description,
-    content: [blurb, description].filter(Boolean).join(" "),
-    url: slug ? SITE + "/books/" + encodeURIComponent(slug) + "/" : SITE + "/books/"
+    excerpt: subtitle || description,
+    content: [subtitle, blurb, description].filter(Boolean).join("\n"),
+    url: slug ? SITE + "/books/" + encodeURIComponent(slug) + "/" : SITE + "/books/",
+    time: itemTime(book) || 0
   };
 }
 
@@ -140,7 +166,7 @@ async function fetchBooks() {
 }
 
 async function loadCatalogue() {
-  var cacheKey = new Request("https://lumine-catalogue.local/v3");
+  var cacheKey = new Request("https://lumine-catalogue.local/v4");
   try {
     var hit = await caches.default.match(cacheKey);
     if (hit) {
@@ -152,7 +178,7 @@ async function loadCatalogue() {
   var results = await Promise.all([
     published("articles").catch(function () { return []; }),
     published("notes").catch(function () { return []; }),
-    published("reflections").catch(function () { return []; }),
+    published("reflections").catch(function () { return published("newsletter"); }).catch(function () { return []; }),
     fetchBooks().catch(function () { return []; })
   ]);
 
@@ -605,8 +631,8 @@ function sourcesBlock(hits) {
   if (!hits.length) {
     return [
       "RETRIEVED PUBLICATIONS FOR THIS QUESTION:",
-      "None matched strongly. Do not pretend you found a specific article or note.",
-      "You may still recommend books from the book list if appropriate, and offer a general reflective answer clearly marked as your own interpretation—not the author's published teaching."
+      "None matched. Do not invent a title. Do not switch to a book if the reader asked for an article, note, or letter.",
+      "Say plainly that nothing in the published catalogue matched, and offer to look in another part of the catalogue."
     ].join("\n");
   }
   var lines = [
@@ -651,11 +677,248 @@ function replyText(result) {
   return "";
 }
 
+function normTitle(value) {
+  return String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function askedTypes(text) {
+  var t = String(text || "").toLowerCase();
+  var types = [];
+  if (/\barticles?\b/.test(t)) types.push("article");
+  if (/\bnotes?\b/.test(t)) types.push("note");
+  if (/\b(newsletters?|letters?|reflections?)\b/.test(t)) types.push("newsletter");
+  if (/\bbooks?\b|\bseries\b/.test(t)) types.push("book");
+  return types;
+}
+
+function isRecommendQuestion(text) {
+  var t = String(text || "").toLowerCase();
+  return /\b(recommend|recommendation|suggest|suggestion|what should i read|something to read|read next|what can i read)\b/.test(t);
+}
+
+function isMoreQuestion(text) {
+  var t = String(text || "").toLowerCase().replace(/[?!.]+/g, "").trim();
+  if (!t || t.length > 80) return false;
+  return /^(more|another|another one|something else|what else|next|one more|give me more|recommend another|a different one)$/.test(t);
+}
+
+function isExplainFollowUp(text) {
+  var t = String(text || "").toLowerCase().replace(/['’]/g, "").replace(/[?!.]+/g, "").trim();
+  if (!t || t.length > 80) return false;
+  if (isAboutFollowUp(text)) return true;
+  return /^(really|why|why that|why this|are you sure|is that right|sure|explain|explain that|explain it|tell me more|more about it|what about it|go on|and|how so)$/.test(t);
+}
+
+var INTENT_WORDS = {
+  recommend: 1, recommendation: 1, recommendations: 1, suggest: 1, suggestion: 1,
+  article: 1, articles: 1, note: 1, notes: 1, book: 1, books: 1,
+  newsletter: 1, newsletters: 1, letter: 1, letters: 1, reflection: 1, reflections: 1,
+  read: 1, reading: 1, something: 1, anything: 1, please: 1, give: 1, one: 1,
+  good: 1, interesting: 1, published: 1, series: 1, across: 1, another: 1
+};
+
+function topicTokens(text) {
+  return tokens(text).filter(function (word) { return !INTENT_WORDS[word]; });
+}
+
+function titlesMentioned(messages) {
+  var found = [];
+  (messages || []).forEach(function (row) {
+    if (!row || row.role !== "assistant") return;
+    var re = /"([^"]{3,180})"/g;
+    var match;
+    while ((match = re.exec(String(row.content || "")))) found.push(match[1]);
+  });
+  return found;
+}
+
+function findInCatalogue(items, title) {
+  var want = normTitle(title);
+  if (!want) return null;
+  var exact = null;
+  var partial = null;
+  items.forEach(function (item) {
+    var name = normTitle(item.title);
+    if (!name) return;
+    if (name === want) exact = item;
+    else if (!partial && (want.indexOf(name) !== -1 || name.indexOf(want) !== -1) && name.length > 8 && want.length > 8) {
+      partial = item;
+    }
+  });
+  return exact || partial;
+}
+
+function findMentionedTitle(items, question) {
+  var q = normTitle(question);
+  var best = null;
+  items.forEach(function (item) {
+    var name = normTitle(item.title);
+    if (name.length < 8) return;
+    if (q.indexOf(name) !== -1 && (!best || name.length > normTitle(best.title).length)) best = item;
+  });
+  return best;
+}
+
+function quotedMissing(items, question) {
+  var re = /[“"]([^”"]{3,160})[”"]/g;
+  var match;
+  var text = String(question || "");
+  while ((match = re.exec(text))) {
+    if (!findInCatalogue(items, match[1])) return match[1];
+  }
+  var called = text.match(/\b(?:called|titled|entitled)\s+["“]?([^"”?.!]{3,160})/i);
+  if (called && !findInCatalogue(items, called[1])) return called[1].trim();
+  return "";
+}
+
+function byNewestItem(a, b) {
+  return (b.time || 0) - (a.time || 0);
+}
+
+function excludeTitles(items, titles) {
+  var blocked = {};
+  (titles || []).forEach(function (title) { blocked[normTitle(title)] = 1; });
+  return items.filter(function (item) { return !blocked[normTitle(item.title)]; });
+}
+
+function explainFromRecord(item, max) {
+  var excerpt = String(item.excerpt || "").replace(/\s+/g, " ").trim();
+  var body = String(item.content || "").replace(/\s+/g, " ").trim();
+  var text = body || excerpt;
+  if (excerpt && body && body.toLowerCase().indexOf(excerpt.slice(0, 40).toLowerCase()) !== 0) {
+    text = excerpt + " " + body;
+  }
+  text = text.replace(/^#+\s+/gm, "").replace(/\*\*/g, "");
+  if (!text) return "It is a published " + item.type + " in the ID Luminescent catalogue. I don't have a longer passage to quote.";
+  return clip(text, max || 420);
+}
+
+function pieceReply(item, lead) {
+  var kind = item.type === "newsletter" ? "letter" : item.type;
+  return [
+    lead || ('"' + item.title + '" is a published ' + kind + "."),
+    explainFromRecord(item, 520),
+    "Read it: " + item.url
+  ].join("\n");
+}
+
+function pickDiverse(catalogue, types, blocked, perType) {
+  var chosen = [];
+  types.forEach(function (type) {
+    var pool = excludeTitles(catalogue.filter(function (item) {
+      return item.type === type && (type !== "book" || String(item.content || "").trim());
+    }), blocked).sort(byNewestItem);
+    if (!pool.length && type === "book") {
+      pool = excludeTitles(catalogue.filter(function (item) { return item.type === "book"; }), blocked).sort(byNewestItem);
+    }
+    pool.slice(0, perType).forEach(function (item) { chosen.push(item); });
+  });
+  return chosen;
+}
+
+function searchWithin(catalogue, question, types) {
+  var queryTokens = topicTokens(question);
+  if (!queryTokens.length) return [];
+  var pool = types.length ? catalogue.filter(function (item) { return types.indexOf(item.type) !== -1; }) : catalogue;
+  return searchCatalogue(pool, queryTokens.join(" ")).map(function (hit) {
+    var full = null;
+    catalogue.forEach(function (item) {
+      if (!full && item.type === hit.type && item.title === hit.title) full = item;
+    });
+    return full || hit;
+  });
+}
+
+function catalogueReply(question, messages, catalogue) {
+  var missing = quotedMissing(catalogue, question);
+  if (missing) {
+    return 'I can\'t find a published piece called "' + missing + '" in the ID Luminescent catalogue. I won\'t invent one. I can recommend a real article, note, letter, or book if you\'d like.';
+  }
+
+  var named = findMentionedTitle(catalogue, question);
+  var lookup = /\b(about|tell me about|what is|what's|whats|do you have|is there|have you published|who wrote)\b/i.test(question);
+  if (named && (lookup || !isRecommendQuestion(question))) {
+    if (!isRecommendQuestion(question) || lookup) {
+      return pieceReply(named, '"' + named.title + '" is published. This is what it is about:');
+    }
+  }
+  if (!named && lookup && !isRecommendQuestion(question) && !isMoreQuestion(question) && topicTokens(question).length >= 2) {
+    var toks = topicTokens(question);
+    var topical = searchWithin(catalogue, question, askedTypes(question));
+    var best = topical[0];
+    var name = best ? normTitle(best.title) : "";
+    var cover = 0;
+    toks.forEach(function (tok) { if (name.indexOf(tok) !== -1) cover += 1; });
+    var looksNamed = askedTypes(question).length > 0;
+    if (!best || (looksNamed && cover < Math.min(2, toks.length))) {
+      var where = askedTypes(question).length ? askedTypes(question).join(", ") : "catalogue";
+      return "I looked through the published " + where + " and could not find that publication. I won't invent a title.";
+    }
+  }
+
+  if (isExplainFollowUp(question)) {
+    var priorTitles = titlesMentioned(messages);
+    var prior = null;
+    for (var i = priorTitles.length - 1; i >= 0 && !prior; i--) prior = findInCatalogue(catalogue, priorTitles[i]);
+    if (prior) {
+      return pieceReply(prior, 'Yes. "' + prior.title + '" is the piece I meant. Here is why, from the published text:');
+    }
+  }
+
+  var recommend = isRecommendQuestion(question) || isMoreQuestion(question);
+  if (!recommend) return "";
+
+  var types = askedTypes(question);
+  if (!types.length && isMoreQuestion(question)) {
+    var lastTitles = titlesMentioned(messages);
+    var last = null;
+    for (var j = lastTitles.length - 1; j >= 0 && !last; j--) last = findInCatalogue(catalogue, lastTitles[j]);
+    if (last) types = [last.type];
+  }
+  if (!types.length) types = ["article", "note", "newsletter", "book"];
+
+  var blocked = titlesMentioned(messages);
+  var topicalHits = searchWithin(catalogue, question, types);
+  topicalHits = excludeTitles(topicalHits, blocked);
+
+  var picks;
+  if (topicTokens(question).length && topicalHits.length) {
+    picks = askedTypes(question).length > 1
+      ? types.map(function (type) {
+          var row = topicalHits.filter(function (item) { return item.type === type; })[0];
+          return row;
+        }).filter(Boolean)
+      : [topicalHits[0]];
+  } else if (topicTokens(question).length && !topicalHits.length) {
+    return "I searched the published " + (askedTypes(question).join(" and ") || "catalogue") +
+      " and don't have a piece that matches that subject. I won't invent a title. I can recommend something else from what is actually published.";
+  } else if (types.length > 1 && !isMoreQuestion(question)) {
+    picks = pickDiverse(catalogue, types, blocked, 1);
+  } else {
+    picks = pickDiverse(catalogue, types.slice(0, 1), blocked, 1);
+  }
+
+  if (!picks || !picks.length) {
+    return "I've already recommended the published pieces I can verify in that part of the catalogue. Ask for another kind — an article, a note, a letter, or a book — and I'll look again.";
+  }
+  if (picks.length === 1) {
+    var one = picks[0];
+    var kind = one.type === "newsletter" ? "letter" : one.type;
+    var lead = isMoreQuestion(question)
+      ? 'Another published ' + kind + ' is "' + one.title + '".'
+      : 'I would read the ' + kind + ' "' + one.title + '".';
+    return pieceReply(one, lead);
+  }
+  return picks.map(function (item) {
+    var kind = item.type === "newsletter" ? "letter" : item.type;
+    return kind + ': "' + item.title + '"\n' + explainFromRecord(item, 240) + "\nRead it: " + item.url;
+  }).join("\n\n");
+}
+
 export async function onRequest(context) {
   var request = context.request;
   if (request.method !== "POST") return json({ error: "Send a message to talk with Lumine." }, 405);
   if (!(await allow(request))) return json({ error: "Please wait a little while before sending more messages." }, 429);
-  if (!context.env || !context.env.AI) return json({ error: "Lumine is not available just now." }, 503);
 
   var body;
   try { body = await request.json(); } catch (e) { return json({ error: "That message could not be read." }, 400); }
@@ -704,34 +967,29 @@ export async function onRequest(context) {
     }, 200);
   }
 
+  var catalogue = [];
+  try { catalogue = await loadCatalogue(); } catch (e) { catalogue = []; }
+
+  var grounded = catalogueReply(question, messages, catalogue);
+  if (grounded) return json({ reply: grounded }, 200);
+
   if (isAboutFollowUp(question)) {
     var priorTitle = titleFromHistory(messages);
     if (priorTitle) {
-      try {
-        var priorArticles = await fetchPublishedArticles();
-        var priorArticle = findByTitle(priorArticles, priorTitle);
-        if (priorArticle) return json({ reply: aboutFollowUpAnswer(priorArticle, "article") }, 200);
-      } catch (e) { /* fall through */ }
-      try {
-        var priorNotes = await fetchPublishedNotes();
-        var priorNote = findByTitle(priorNotes, priorTitle);
-        if (priorNote) return json({ reply: aboutFollowUpAnswer(priorNote, "note") }, 200);
-      } catch (e) { /* fall through */ }
+      var priorItem = findInCatalogue(catalogue, priorTitle);
+      if (priorItem) return json({ reply: pieceReply(priorItem, '"' + priorItem.title + '" is about this:') }, 200);
     }
   }
 
   var hits = [];
-
-  var hits = [];
   try {
-    var catalogue = await loadCatalogue();
     hits = searchCatalogue(catalogue, question);
   } catch (e) {
     hits = [];
   }
 
   var web = { ok: false, reason: "not-requested", results: [] };
-  if (wantsExternalResearch(question) || hits.length < 2) {
+  if (wantsExternalResearch(question)) {
     web = await webResearch(question, context.env);
   }
 
@@ -744,8 +1002,11 @@ STRICT RULES:
 - Be concise. Never start with long welcomes, introductions, or “Welcome to ID Luminescent Publishing”.
 - Never paste full website addresses (URLs) unless the user specifically asks for a link.
 - When mentioning a book, only use the title.
-- If you do not know something, say so simply. Do not guess.
-- Do not list every book unless the user asks for the full list.
+- Never invent an article, note, letter, or book title. Only name titles that appear in RETRIEVED PUBLICATIONS or CURRENT BOOKS.
+- If the reader asked for an article, note, or letter, do not answer with a book instead.
+- Explain a recommendation from the retrieved passage, not from the title alone.
+- If the reader says "really", "why", or "more", stay with the publication already discussed or offer a different verified title. Do not claim the catalogue has no articles when RETRIEVED PUBLICATIONS lists them.
+- When someone asks which book is newest, latest, or most recent, mention A Worn Heart. Do not mention it for article or note questions.
 - Separate what ID Luminescent has published from what external sources say, and from your own synthesis. Never attribute an external idea to ID Luminescent, and never present your synthesis as the author's published teaching.
 - When external research is present, name agreements, differences and contradictions explicitly, and give the source links.
 - If retrieval returned nothing relevant, say so plainly instead of guessing.
@@ -767,8 +1028,6 @@ Self-Aware Soul Series:
 - Afflictions of the Heart
 - The Resilient Heart
 
-When someone asks about the newest, latest, or most recent book, mention A Worn Heart.
-
 Tone: Calm, thoughtful, clear and helpful. Keep answers short and useful.
 `,
     booksBlock(),
@@ -779,6 +1038,13 @@ Tone: Calm, thoughtful, clear and helpful. Keep answers short and useful.
   ].join("\n");
 
   var conversation = [{ role: "system", content: prompt }].concat(messages);
+  if (!context.env || !context.env.AI) {
+    if (hits.length) {
+      var top = hits[0];
+      return json({ reply: pieceReply(top, 'The closest published match is "' + top.title + '".') }, 200);
+    }
+    return json({ error: "Lumine is not available just now." }, 503);
+  }
   var reply = "";
   for (var i = 0; i < MODELS.length && !reply; i++) {
     try {

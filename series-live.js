@@ -7,26 +7,7 @@
 
   var API = "https://api.idluminescent.co.za/api/public/books";
 
-  /* Same identifiers books-live.js uses, so a book can only ever belong
-     to one series. */
-  var FORMAT_KEY = {
-    1: "a-worn-heart",
-    2: "the-relational-heart",
-    3: "a-loving-heart",
-    4: "the-ungrounded-heart",
-    5: "the-call",
-    6: "our-identity",
-    7: "identity-attacking-weapons",
-    8: "character-assassination",
-    9: "afflictions-of-the-heart",
-    10: "the-resilient-heart",
-    11: "divine-by-nature",
-    12: "the-wanting-within",
-    13: "the-heart-that-watched-the-door"
-  };
-  var SERIES = { 12: "Inner Landscape", 13: "Novel" };
-
-  /* Page slug -> series name. */
+  /* Page slug -> series name. Membership itself comes from D1. */
   var PAGES = {
     "self-aware-soul": "Self-Aware Soul",
     "inner-landscape": "Inner Landscape"
@@ -37,18 +18,15 @@
   }
 
   function keyOf(book) {
-    return FORMAT_KEY[book.id] || slug(book.title);
+    return book.slug || slug(book.title);
   }
 
   function seriesOf(book) {
-    if (SERIES[book.id]) return SERIES[book.id];
-    if (FORMAT_KEY[book.id]) return "Self-Aware Soul";
-    return "";
+    return String(book.series_name || "").trim();
   }
 
   function staticCover(book) {
     var key = keyOf(book);
-    if (key === "the-call-to-existence") key = "the-call";
     return key ? "/covers/" + key + ".jpg" : "";
   }
 
@@ -74,7 +52,7 @@
     return null;
   }
 
-  /* Remember the order and cover class the page already uses. */
+  /* Remember the cover class the page already uses. */
   function readLayout(grid) {
     var layout = [];
     var nodes = grid.querySelectorAll("article.book a.cover");
@@ -180,15 +158,15 @@
         });
         if (!mine.length) return;
 
+        /* Order comes from D1: series_position, then display_order, then id. */
         mine.sort(function (a, b) {
-          var ia = -1, ib = -1, i;
-          for (i = 0; i < layout.length; i++) {
-            if (layout[i].key === keyOf(a)) ia = i;
-            if (layout[i].key === keyOf(b)) ib = i;
-          }
-          if (ia === -1) ia = layout.length + Number(a.id);
-          if (ib === -1) ib = layout.length + Number(b.id);
-          return ia - ib;
+          var pa = a.series_position == null ? Infinity : Number(a.series_position);
+          var pb = b.series_position == null ? Infinity : Number(b.series_position);
+          if (pa !== pb) return pa - pb;
+          var da = a.display_order == null ? 0 : Number(a.display_order);
+          var db = b.display_order == null ? 0 : Number(b.display_order);
+          if (da !== db) return da - db;
+          return Number(a.id) - Number(b.id);
         });
 
         grid.textContent = "";

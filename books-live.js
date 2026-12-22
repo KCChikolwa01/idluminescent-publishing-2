@@ -2,25 +2,6 @@
    Shop links on a card show a store mark you can tap. */
 (function () {
   var API = "https://api.idluminescent.co.za/api/public/books";
-  var FORMAT_KEY = {
-    1: "a-worn-heart",
-    2: "the-relational-heart",
-    3: "a-loving-heart",
-    4: "the-ungrounded-heart",
-    5: "the-call",
-    6: "our-identity",
-    7: "identity-attacking-weapons",
-    8: "character-assassination",
-    9: "afflictions-of-the-heart",
-    10: "the-resilient-heart",
-    11: "divine-by-nature",
-    12: "the-wanting-within",
-    13: "the-heart-that-watched-the-door"
-  };
-  var SERIES = {
-    12: "Inner Landscape",
-    13: "Novel"
-  };
   var LEGACY = { "the-call": "5" };
   var STORES = {
     amazon: ["amazon", "#232f3e", "#ffffff"],
@@ -48,14 +29,13 @@
     return String(title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   }
 
+  /* Series membership and URLs come from D1. */
   function seriesOf(book) {
-    if (SERIES[book.id]) return SERIES[book.id];
-    if (FORMAT_KEY[book.id]) return "Self-Aware Soul";
-    return "";
+    return String(book.series_name || "").trim();
   }
 
   function bookHref(book) {
-    return "/books/" + slug(book.title) + "/";
+    return "/books/" + (book.slug || slug(book.title)) + "/";
   }
 
   function cap(value) {
@@ -112,12 +92,11 @@
     return svg;
   }
 
-  /* The static cover path for a book, derived from its id or title.
+  /* The static cover path for a book, derived from its slug or title.
      Used both as the primary source when the database has no cover,
      and as the fallback when a database cover fails to load. */
   function staticCover(book) {
-    var key = FORMAT_KEY[book.id] || slug(book.title);
-    if (key === "the-call-to-existence") key = "the-call";
+    var key = book.slug || slug(book.title);
     return key ? "/covers/" + key + ".jpg" : "";
   }
 
@@ -174,7 +153,7 @@
 
   function shopLinks(book, formats) {
     var links = [];
-    var key = FORMAT_KEY[book.id] || slug(book.title);
+    var key = book.slug || slug(book.title);
     var fromJson = formats[key] || formats[String(book.id)] || null;
     if (fromJson && typeof fromJson === "object") {
       Object.keys(fromJson).forEach(function (label) {
@@ -280,7 +259,7 @@
     books.forEach(function (item) {
       if (book || !item) return;
       if (id && String(item.id) === String(id)) book = item;
-      else if (pathSlug && slug(item.title) === pathSlug) book = item;
+      else if (pathSlug && (item.slug || slug(item.title)) === pathSlug) book = item;
     });
     box.textContent = "";
     if (!book) {

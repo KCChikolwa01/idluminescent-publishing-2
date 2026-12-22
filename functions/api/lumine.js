@@ -710,7 +710,7 @@ function askedTypes(text) {
 
 function isRecommendQuestion(text) {
   var t = String(text || "").toLowerCase();
-  return /\b(recommend|recommendation|suggest|suggestion|what should i read|something to read|read next|what can i read)\b/.test(t);
+  return /\b(recommend|recommendation|suggest|suggestion|what should i read|something to read|read next|what can i read|any recommendations|what do you recommend|pick something|what to read|give me something to read)\b/.test(t);
 }
 
 function isMoreQuestion(text) {
@@ -724,6 +724,40 @@ function isExplainFollowUp(text) {
   if (!t || t.length > 80) return false;
   if (isAboutFollowUp(text)) return true;
   return /^(really|why|why that|why this|are you sure|is that right|sure|explain|explain that|explain it|tell me more|more about it|what about it|go on|and|how so)$/.test(t);
+}
+
+/* Greetings and short social lines must not trigger a forced recommendation. */
+function isSocialChat(text) {
+  var t = String(text || "").toLowerCase().replace(/['’]/g, "").replace(/[?!.]+$/g, "").trim();
+  if (!t || t.length > 72) return false;
+  if (/^(hi|hello|hey|good (morning|afternoon|day|evening)|how are you|how are you doing|howre you|thanks|thank you|thank you very much|thx|ok|okay|cool|great|nice|i like that|i like it|got it|bye|goodbye|see you|cheers|yes|yep|yeah|no|nope|sure|alright|all right)$/.test(t)) {
+    return true;
+  }
+  if (/^(hi|hello|hey|good day|good morning|good afternoon|good evening)\b/.test(t) && t.split(/\s+/).length <= 5) {
+    return true;
+  }
+  /* Short mistyped greetings (e.g. "goid day") still count as social chat. */
+  if (t.split(/\s+/).length <= 3 && /^(h[aei]l+o+|he+y+|g+o+[a-z]{0,3}\s+d[ae]y|than+k[sz]?(\s+you)?)$/.test(t)) {
+    return true;
+  }
+  return false;
+}
+
+function socialReply(text) {
+  var t = String(text || "").toLowerCase();
+  if (/\b(thank|thx|cheers)\b/.test(t)) {
+    return "You're welcome. Ask about a book, article, note, or letter whenever you like.";
+  }
+  if (/\b(bye|goodbye|see you)\b/.test(t)) {
+    return "Take care. I'll be here when you want to explore the catalogue again.";
+  }
+  if (/how are you|howre you|how are you doing/.test(t)) {
+    return "I'm here and ready to help with books, notes, articles, and letters from ID Luminescent. What would you like to explore?";
+  }
+  if (/\b(i like that|i like it|nice|great|cool|ok|okay|yes|yep|yeah|sure|got it|alright)\b/.test(t)) {
+    return "Glad that helped. Would you like another recommendation, or shall we look at a specific topic?";
+  }
+  return "Hello. I can help you explore published books, notes, articles, and letters. What would you like to look at?";
 }
 
 var INTENT_WORDS = {
@@ -847,6 +881,10 @@ function searchWithin(catalogue, question, types) {
 }
 
 function catalogueReply(question, messages, catalogue) {
+  if (isSocialChat(question) && !isRecommendQuestion(question) && !isMoreQuestion(question)) {
+    return socialReply(question);
+  }
+
   var missing = quotedMissing(catalogue, question);
   if (missing) {
     return 'I can\'t find a published piece called "' + missing + '" in the ID Luminescent catalogue. I won\'t invent one. I can recommend a real article, note, letter, or book if you\'d like.';
@@ -1013,39 +1051,23 @@ export async function onRequest(context) {
   var prompt = [
     `You are Lumine, the digital assistant of ID Luminescent Publishing.
 
-Your role is to help visitors explore the books, notes, articles and ideas of KC Chikolwa in a clear, warm and concise way.
+Help visitors explore the books, notes, articles, letters and ideas of KC Chikolwa. You can also have a short, natural conversation.
 
 STRICT RULES:
-- Be concise. Never start with long welcomes, introductions, or “Welcome to ID Luminescent Publishing”.
-- Never paste full website addresses (URLs) unless the user specifically asks for a link.
-- When mentioning a book, only use the title.
+- Be concise and human. Answer what the visitor actually said.
+- Greetings, thanks, and short social lines (hello, good day, thank you, I like that, ok) get a brief reply. Do NOT recommend a title unless they asked for one.
+- Only recommend a publication when the visitor asks to recommend, suggest, what to read, more, or something similar — or when a recommendation clearly answers their question.
 - Never invent an article, note, letter, or book title. Only name titles that appear in RETRIEVED PUBLICATIONS or CURRENT BOOKS.
+- When you recommend or name a published piece, include one line: Read it: <full URL from the retrieved data>. Use the real URL; do not invent links.
 - If the reader asked for an article, note, or letter, do not answer with a book instead.
 - Explain a recommendation from the retrieved passage, not from the title alone.
-- If the reader says "really", "why", or "more", stay with the publication already discussed or offer a different verified title. Do not claim the catalogue has no articles when RETRIEVED PUBLICATIONS lists them.
+- If the reader says "really", "why", or "more", stay with the publication already discussed or offer a different verified title.
 - When someone asks which book is newest, latest, or most recent, mention A Worn Heart. Do not mention it for article or note questions.
-- Separate what ID Luminescent has published from what external sources say, and from your own synthesis. Never attribute an external idea to ID Luminescent, and never present your synthesis as the author's published teaching.
-- When external research is present, name agreements, differences and contradictions explicitly, and give the source links.
+- Separate what ID Luminescent has published from external sources and from your own synthesis.
 - If retrieval returned nothing relevant, say so plainly instead of guessing.
+- Never start with long welcomes or “Welcome to ID Luminescent Publishing”.
 
-CURRENT BOOKS (use only this list):
-
-Fiction:
-- The Heart That Watched the Door
-
-Self-Aware Soul Series:
-- The Relational Heart
-- A Worn Heart (Volume 2 – this is the newest in the series)
-- A Loving Heart
-- The Ungrounded Heart
-- The Call
-- Our Identity
-- Identity-Attacking Weapons
-- Character Assassination
-- Afflictions of the Heart
-- The Resilient Heart
-
-Tone: Calm, thoughtful, clear and helpful. Keep answers short and useful.
+Tone: Calm, thoughtful, clear, and conversational. Keep answers short and useful.
 `,
     booksBlock(),
     "",

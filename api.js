@@ -57,7 +57,7 @@
     return n;
   }
 
-  function fetchItems(url) {
+  function fetchJson(url) {
     var ctl = typeof AbortController === "function" ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, 15000) : null;
     return fetch(url, {
@@ -79,17 +79,58 @@
           }
           return data;
         });
-      })
-      .then(function (data) {
-        var list = data && Array.isArray(data.items) ? data.items
-          : Array.isArray(data) ? data
-          : [];
-        return list.filter(function (it) {
-          if (!it || typeof it !== "object") return false;
-          if (it.status != null && String(it.status).toLowerCase() !== "published") return false;
-          return String(it.title || "").trim() !== "";
-        });
       });
+  }
+
+  function publishedFilter(it) {
+    if (!it || typeof it !== "object") return false;
+    if (it.status != null && String(it.status).toLowerCase() !== "published") return false;
+    return String(it.title || "").trim() !== "";
+  }
+
+  function fetchItems(url) {
+    return fetchJson(url).then(function (data) {
+      var list = data && Array.isArray(data.items) ? data.items
+        : data && data.item && typeof data.item === "object" ? [data.item]
+        : Array.isArray(data) ? data
+        : [];
+      return list.filter(publishedFilter);
+    });
+  }
+
+  /* Public lists no longer include body text. Load one piece from the detail route. */
+  function loadItem(kind, slug, id) {
+    var base = ENDPOINTS[kind];
+    if (!base) return Promise.reject(new Error("Unknown kind"));
+    var attempts = [];
+    if (slug) {
+      attempts.push(base.replace(/\/?$/, "/") + encodeURIComponent(slug));
+      attempts.push(base + (base.indexOf("?") === -1 ? "?" : "&") + "slug=" + encodeURIComponent(slug));
+    }
+    if (id) {
+      attempts.push(base.replace(/\/?$/, "/") + encodeURIComponent(String(id)));
+      attempts.push(base + (base.indexOf("?") === -1 ? "?" : "&") + "id=" + encodeURIComponent(String(id)));
+    }
+    function tryNext(i) {
+      if (i >= attempts.length) {
+        return fetchItems(base).then(function (items) {
+          var it = findItem(items, slug, id);
+          if (!it) throw new Error("Not found");
+          return it;
+        });
+      }
+      return fetchJson(attempts[i]).then(function (data) {
+        var it = data && data.item && typeof data.item === "object" ? data.item
+          : data && Array.isArray(data.items) ? findItem(data.items, slug, id)
+          : data && data.title ? data
+          : null;
+        if (it && publishedFilter(it)) return it;
+        return tryNext(i + 1);
+      }).catch(function () {
+        return tryNext(i + 1);
+      });
+    }
+    return tryNext(0);
   }
 
   function fmtDate(iso) {
@@ -1225,8 +1266,7 @@
     }
     var id = params.get("id") || "";
     setStatus(box, "Loading the note…", false);
-    fetchItems(ENDPOINTS.notes).then(function (items) {
-      var it = findItem(items, slug, id);
+    loadItem("notes", slug, id).then(function (it) {
       if (!it) throw new Error("Note not found");
       box.textContent = "";
       var back = el("a", "crumb", "← Notes");
@@ -1326,8 +1366,7 @@
     }
     var id = params.get("id") || "";
     setStatus(box, "Loading the article…", false);
-    fetchItems(ENDPOINTS.articles).then(function (items) {
-      var it = findItem(items, slug, id);
+    loadItem("articles", slug, id).then(function (it) {
       if (!it) throw new Error("Article not found");
       box.textContent = "";
       var back = el("a", "crumb", "← Articles");
@@ -1460,7 +1499,14 @@
         setStatus(box, "No letters have been published yet. Check back soon.", false);
         return;
       }
-      renderReflections(box, more);
+      return Promise.all(more.map(function (it) {
+        if (String(it.content || "").trim()) return it;
+        return loadItem("reflections", it.slug, it.id).catch(function () {
+          return loadItem("newsletter", it.slug, it.id).catch(function () { return it; });
+        });
+      })).then(function (full) {
+        renderReflections(box, full);
+      });
     }).catch(function (err) {
       setStatus(box, friendlyApiError(err, "reflections"), true);
     });

@@ -67,6 +67,23 @@ function unique(list) {
 }
 
 async function published(kind) {
+  /* Prefer the clipped catalogue so list endpoints without body text still work. */
+  try {
+    var cat = await fetch(API + "catalogue?chars=1500", { cf: { cacheTtl: 300 } });
+    if (cat.ok) {
+      var catData = await cat.json();
+      var catItems = catData && Array.isArray(catData.items) ? catData.items : [];
+      var want = kind === "articles" ? "article" : kind === "notes" ? "note" : kind === "reflections" || kind === "newsletter" ? "newsletter" : "";
+      if (want) {
+        var filtered = catItems.filter(function (item) {
+          return item && String(item.type || "").toLowerCase() === want &&
+            String(item.status || "published").toLowerCase() === "published" &&
+            String(item.title || "").trim();
+        });
+        if (filtered.length) return filtered;
+      }
+    }
+  } catch (e) { /* fall through */ }
   var response = await fetch(API + kind, { cf: { cacheTtl: 300 } });
   if (!response.ok) return [];
   var data = await response.json();

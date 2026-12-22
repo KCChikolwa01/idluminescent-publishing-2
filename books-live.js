@@ -112,11 +112,21 @@
     return svg;
   }
 
-  function coverSrc(book) {
+  /* The static cover path for a book, derived from its id or title.
+     Used both as the primary source when the database has no cover,
+     and as the fallback when a database cover fails to load. */
+  function staticCover(book) {
     var key = FORMAT_KEY[book.id] || slug(book.title);
     if (key === "the-call-to-existence") key = "the-call";
-    if (key) return "/covers/" + key + ".jpg";
-    return book.cover_image || book.cover_url || "";
+    return key ? "/covers/" + key + ".jpg" : "";
+  }
+
+  /* The cover the dashboard controls wins. The static file is only
+     used when the book has no cover_image/cover_url recorded. */
+  function coverSrc(book) {
+    var direct = book.cover_image || book.cover_url || "";
+    if (direct) return direct;
+    return staticCover(book);
   }
 
   function coverLink(book, className) {
@@ -132,11 +142,13 @@
       img.alt = "Cover of " + (book.title || "book");
       img.loading = "lazy";
       img.referrerPolicy = "no-referrer";
+      var triedStatic = false;
       img.onerror = function () {
-        var remote = book.cover_image || book.cover_url || "";
-        if (remote && this.src.indexOf("/covers/") !== -1) {
+        var fallback = staticCover(book);
+        if (!triedStatic && fallback && this.getAttribute("src") !== fallback) {
+          triedStatic = true;
           this.onerror = function () { this.remove(); };
-          this.src = remote;
+          this.src = fallback;
           return;
         }
         this.remove();

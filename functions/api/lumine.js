@@ -73,10 +73,14 @@ async function published(kind) {
     if (cat.ok) {
       var catData = await cat.json();
       var catItems = catData && Array.isArray(catData.items) ? catData.items : [];
-      var want = kind === "articles" ? "article" : kind === "notes" ? "note" : kind === "reflections" || kind === "newsletter" ? "newsletter" : "";
-      if (want) {
+      var want = kind === "articles" ? ["article", "articles"]
+        : kind === "notes" ? ["note", "notes"]
+        : kind === "reflections" || kind === "newsletter" ? ["newsletter", "newsletters", "reflection", "reflections", "letter", "letters"]
+        : [];
+      if (want.length) {
         var filtered = catItems.filter(function (item) {
-          return item && String(item.type || "").toLowerCase() === want &&
+          var typ = String(item.type || "").toLowerCase();
+          return item && want.indexOf(typ) !== -1 &&
             String(item.status || "published").toLowerCase() === "published" &&
             String(item.title || "").trim();
         });
@@ -231,7 +235,7 @@ function isNewestNoteQuestion(text) {
   var t = String(text || "").toLowerCase();
   if (!/\bnotes?\b/.test(t)) return false;
   if (/\b(newsletters?|letters?|articles?|books?)\b/.test(t)) return false;
-  return /\b(newest|latest|most recent|last|recent)\b/.test(t);
+  return /\b(newest|latest|most recent|last|recent|new)\b/.test(t);
 }
 
 /* Accepts ISO 8601, D1/SQLite "YYYY-MM-DD HH:MM:SS" (UTC), or epoch ms. */
@@ -328,7 +332,8 @@ function isNewestArticleQuestion(text) {
   var t = String(text || "").toLowerCase();
   if (!/\barticles?\b/.test(t)) return false;
   if (/\b(newsletters?|letters?|notes?|books?)\b/.test(t)) return false;
-  return /\b(newest|latest|most recent|last|recent)\b/.test(t);
+  /* "new articles", "newest article", "latest articles", etc. */
+  return /\b(newest|latest|most recent|last|recent|new)\b/.test(t);
 }
 
 /* True when the visitor also wants to know what the article is about. */
@@ -710,7 +715,14 @@ function askedTypes(text) {
 
 function isRecommendQuestion(text) {
   var t = String(text || "").toLowerCase();
-  return /\b(recommend|recommendation|suggest|suggestion|what should i read|something to read|read next|what can i read|any recommendations|what do you recommend|pick something|what to read|give me something to read)\b/.test(t);
+  if (/\b(recommend|recommendation|suggest|suggestion|what should i read|something to read|read next|what can i read|any recommendations|what do you recommend|pick something|what to read|give me something to read)\b/.test(t)) {
+    return true;
+  }
+  /* Short type asks: "articles", "any notes", "show me a letter" */
+  if (/^(any |some |show me |list |the )?(new )?(articles?|notes?|books?|letters?|newsletters?|reflections?)\??$/.test(t.trim())) {
+    return true;
+  }
+  return false;
 }
 
 function isMoreQuestion(text) {
@@ -1017,8 +1029,22 @@ export async function onRequest(context) {
           "feed didn't respond. Please check the articles index directly: " + SITE + "/articles/"
       }, 200);
     }
+    var foundArt = newestArticle(articles);
+    if (foundArt && foundArt.article && !String(foundArt.article.content || "").trim()) {
+      try {
+        var slug = String(foundArt.article.slug || "").trim();
+        if (slug) {
+          var detailRes = await fetch(ARTICLES_FEED + "/" + encodeURIComponent(slug), { cf: { cacheTtl: 60 } });
+          if (detailRes.ok) {
+            var detailData = await detailRes.json();
+            var full = detailData && detailData.item ? detailData.item : detailData;
+            if (full && full.title) foundArt.article = full;
+          }
+        }
+      } catch (e) { /* keep list row */ }
+    }
     return json({
-      reply: newestArticleAnswer(newestArticle(articles), wantsArticleContent(question))
+      reply: newestArticleAnswer(foundArt, wantsArticleContent(question) || true)
     }, 200);
   }
 
@@ -1068,6 +1094,8 @@ STRICT RULES:
 - Never start with long welcomes or “Welcome to ID Luminescent Publishing”.
 
 Tone: Calm, thoughtful, clear, and conversational. Keep answers short and useful.
+- Never say ID Luminescent has only books, or that there are no articles or notes, when RETRIEVED PUBLICATIONS lists them.
+- For "new articles" or "new notes", use the newest verified title from retrieval, with a Read it: link.
 `,
     booksBlock(),
     "",

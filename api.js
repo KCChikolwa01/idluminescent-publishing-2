@@ -724,13 +724,91 @@
     return s;
   }
 
+  // ---------------------------------------------------------------------
+  // Sharing. One Share control, which opens a small inline menu: the device
+  // share sheet where the browser supports it, plus the individual
+  // destinations. Each choice is tagged with data-share so reader-beacon.js
+  // records it. A click proves the reader started a share - never that a link
+  // was delivered, opened or read.
+  // ---------------------------------------------------------------------
+  var SHARE_TARGETS = [
+    { platform: "whatsapp", label: "WhatsApp" },
+    { platform: "facebook", label: "Facebook" },
+    { platform: "x", label: "X" },
+    { platform: "email", label: "Email" },
+    { platform: "copy_link", label: "Copy link" }
+  ];
+
+  var shareMenus = [];
+
+  function closeShareMenus(except) {
+    shareMenus.forEach(function (m) {
+      if (m.wrap === except) return;
+      if (m.menu.hidden) return;
+      m.menu.hidden = true;
+      m.btn.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    shareMenus.forEach(function (m) {
+      if (m.menu.hidden) return;
+      if (m.wrap.contains(e.target)) return;
+      m.menu.hidden = true;
+      m.btn.setAttribute("aria-expanded", "false");
+    });
+  });
+
+  function injectShareStyles() {
+    if (document.getElementById("api-share-styles")) return;
+    var s = document.createElement("style");
+    s.id = "api-share-styles";
+    s.textContent = ".api-share-wrap{position:relative;display:inline-flex}"
+      + ".api-share-menu{position:absolute;z-index:40;top:calc(100% + 6px);left:0;min-width:172px;display:flex;flex-direction:column;padding:6px;background:#fff;border:1px solid var(--line,#c4b39a);border-radius:12px;box-shadow:0 10px 24px rgba(43,38,34,.14)}"
+      + ".api-share-menu[hidden]{display:none}"
+      + ".api-share-item{appearance:none;background:transparent;border:0;text-align:left;padding:9px 12px;border-radius:8px;font:600 14px/1.2 var(--sans,Inter,Arial,sans-serif);color:var(--ink,#2b2622);cursor:pointer;white-space:nowrap}"
+      + ".api-share-item:hover,.api-share-item:focus-visible{background:var(--wash,#f6f1e6);outline:none}";
+    document.head.appendChild(s);
+  }
+
+  function shareKindOf(it) {
+    var kind = String((it && it.__kind) || "").toLowerCase();
+    if (kind === "article" || kind === "note" || kind === "newsletter") return kind;
+    var path = String(location.pathname || "");
+    if (path.indexOf("/articles/") === 0) return "article";
+    if (path.indexOf("/notes/") === 0) return "note";
+    return "newsletter";
+  }
+
+  function shareDestination(platform, url, title, text) {
+    var u = encodeURIComponent(url);
+    var t = encodeURIComponent(title || "");
+    var body = encodeURIComponent((text ? text + " " : "") + url);
+    if (platform === "whatsapp") return "https://wa.me/?text=" + body;
+    if (platform === "facebook") return "https://www.facebook.com/sharer/sharer.php?u=" + u;
+    if (platform === "x") return "https://twitter.com/intent/tweet?url=" + u + "&text=" + t;
+    if (platform === "email") return "mailto:?subject=" + t + "&body=" + u;
+    return "";
+  }
+
   function addShareButton(parent, it, url, opts) {
     opts = opts || {};
+    injectShareStyles();
     var iconOnly = !!opts.iconOnly;
+    var kind = opts.kind || shareKindOf(it);
+    var slug = String((it && (it.slug || it.id)) || "").trim();
+    var title = String((it && it.title) || "ID Luminescent Publishing");
+    var text = String((it && (it.excerpt || it.title)) || "").trim();
+
+    var wrap = document.createElement("span");
+    wrap.className = "api-share-wrap";
+
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "api-share" + (iconOnly ? " api-icon-btn" : "");
     btn.setAttribute("aria-label", "Share this piece");
+    btn.setAttribute("aria-haspopup", "true");
+    btn.setAttribute("aria-expanded", "false");
     btn.setAttribute("title", "Share");
     var label = null;
     if (iconOnly) {
@@ -740,24 +818,79 @@
       label.textContent = "Share";
       btn.appendChild(label);
     }
+
+    var menu = document.createElement("span");
+    menu.className = "api-share-menu";
+    menu.setAttribute("role", "menu");
+    menu.hidden = true;
+
+    function close() {
+      menu.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+    }
+
+    function tagItem(item, platform) {
+      item.setAttribute("data-share", platform);
+      item.setAttribute("data-content-type", kind);
+      item.setAttribute("data-content-slug", slug);
+    }
+
+    if (navigator.share) {
+      var nativeBtn = document.createElement("button");
+      nativeBtn.type = "button";
+      nativeBtn.className = "api-share-item";
+      nativeBtn.setAttribute("role", "menuitem");
+      nativeBtn.textContent = "Share…";
+      tagItem(nativeBtn, "native");
+      nativeBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+        navigator.share({ title: title, text: text, url: url }).catch(function () { /* reader dismissed */ });
+      });
+      menu.appendChild(nativeBtn);
+    }
+
+    SHARE_TARGETS.forEach(function (target) {
+      var item = document.createElement("button");
+      item.type = "button";
+      item.className = "api-share-item";
+      item.setAttribute("role", "menuitem");
+      item.textContent = target.label;
+      tagItem(item, target.platform);
+      if (target.platform === "copy_link") {
+        item.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          close();
+          copyShareLink(btn, url, label);
+        });
+      } else {
+        var href = shareDestination(target.platform, url, title, text);
+        item.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          close();
+          if (target.platform === "email") window.location.href = href;
+          else window.open(href, "_blank", "noopener,noreferrer");
+        });
+      }
+      menu.appendChild(item);
+    });
+
     btn.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
-      var payload = {
-        title: String(it.title || "ID Luminescent Publishing"),
-        text: String(it.excerpt || it.title || "").trim(),
-        url: url
-      };
-      if (navigator.share) {
-        navigator.share(payload).catch(function (err) {
-          if (err && err.name === "AbortError") return;
-          copyShareLink(btn, url, label);
-        });
-        return;
-      }
-      copyShareLink(btn, url, label);
+      var willOpen = menu.hidden;
+      closeShareMenus(wrap);
+      menu.hidden = !willOpen;
+      btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
     });
-    parent.appendChild(btn);
+
+    shareMenus.push({ wrap: wrap, menu: menu, btn: btn });
+    wrap.appendChild(btn);
+    wrap.appendChild(menu);
+    parent.appendChild(wrap);
   }
 
   function copyShareLink(btn, url, label) {
@@ -943,7 +1076,7 @@
       row.appendChild(open);
     }
     addListenButton(row, it, true);
-    if (shareUrl) addShareButton(row, it, shareUrl);
+    if (shareUrl) addShareButton(row, it, shareUrl, { kind: kind });
     addLikeButton(row, it, kind);
     parent.appendChild(row);
   }
@@ -1132,7 +1265,7 @@
     bar.setAttribute("role", "group");
     bar.setAttribute("aria-label", "Actions for this piece");
     addListenButton(bar, it, true, { iconOnly: true });
-    if (shareUrl) addShareButton(bar, it, shareUrl, { iconOnly: true });
+    if (shareUrl) addShareButton(bar, it, shareUrl, { iconOnly: true, kind: kind });
     addLikeButton(bar, it, kind);
     box.appendChild(bar);
   }

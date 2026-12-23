@@ -3,6 +3,17 @@
  * Repository path: reader-beacon.js (repository root)
  * Served at: https://idluminescent.co.za/reader-beacon.js
  * Injected on every HTML page by functions/_middleware.js.
+ *
+ *   page_view   on load   - path, referrer origin, document response time
+ *   book_click  on click  - internal /books/ links and retailer links
+ *   outbound    on click  - any other link leaving the site
+ *   subscribe   on demand - window.idlTrack("subscribe")
+ *   share_click on click  - a Share control: content type, slug, platform
+ *   copy_link   on click  - the Copy link control
+ *
+ * A sharing event records that the reader started a share. It never proves the
+ * link was delivered, opened or read. No recipient, address or message content
+ * is ever collected.
  */
 
 (function () {
@@ -168,6 +179,9 @@
 
     if (!link) return;
 
+    /* A Share control is a sharing event, never an outbound or book click. */
+    if (link.hasAttribute("data-share") || link.closest("[data-share]")) return;
+
     var href = link.getAttribute("href") || "";
 
     if (!href || href.charAt(0) === "#") return;
@@ -199,6 +213,46 @@
     if (type !== "subscribe" && type !== "outbound") return;
     send(base(type, extra));
   };
+
+  /* ---- Sharing events ---- */
+  /* The Share control in api.js tags each destination with data-share,
+     data-content-type and data-content-slug. Only those values are sent, so
+     no recipient, address or message content ever leaves the browser. */
+  var SHARE_PLATFORMS = { whatsapp: true, facebook: true, x: true, email: true, copy_link: true, native: true };
+  var lastShare = { key: "", at: 0 };
+
+  function recordShare(control) {
+    var platform = String(control.getAttribute("data-share") || "").toLowerCase();
+    if (!SHARE_PLATFORMS[platform]) return;
+    var contentType = String(control.getAttribute("data-content-type") || "").toLowerCase();
+    var slug = String(control.getAttribute("data-content-slug") || "");
+    if (!contentType || !slug) return;
+
+    /* One event per control per second: a double tap, or a pointer/click pair,
+       cannot record the same action twice. */
+    var key = contentType + "|" + slug + "|" + platform;
+    var now = Date.now();
+    if (key === lastShare.key && now - lastShare.at < 1000) return;
+    lastShare.key = key;
+    lastShare.at = now;
+
+    send({
+      type: platform === "copy_link" ? "copy_link" : "share_click",
+      path: location.pathname,
+      referrer: referrerOrigin(),
+      session: SESSION,
+      returning: RETURNING,
+      contentType: contentType,
+      contentSlug: slug,
+      platform: platform
+    });
+  }
+
+  document.addEventListener("click", function (event) {
+    var control = event.target && event.target.closest ? event.target.closest("[data-share]") : null;
+    if (!control) return;
+    recordShare(control);
+  }, true);
 
   /* Only track article and note pages. */
 

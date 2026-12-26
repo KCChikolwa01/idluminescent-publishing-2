@@ -763,11 +763,12 @@
     if (document.getElementById("api-share-styles")) return;
     var s = document.createElement("style");
     s.id = "api-share-styles";
+    /* Fixed panel colours so dark-mode --ink (light text) cannot wash out the menu. */
     s.textContent = ".api-share-wrap{position:relative;display:inline-flex}"
-      + ".api-share-menu{position:absolute;z-index:40;top:calc(100% + 6px);left:0;min-width:172px;display:flex;flex-direction:column;padding:6px;background:#fff;border:1px solid var(--line,#c4b39a);border-radius:12px;box-shadow:0 10px 24px rgba(43,38,34,.14)}"
+      + ".api-share-menu{position:absolute;z-index:40;top:calc(100% + 6px);left:0;min-width:172px;display:flex;flex-direction:column;padding:6px;background:#fffdf7;border:1px solid #c4b39a;border-radius:12px;box-shadow:0 10px 24px rgba(43,38,34,.22);color:#241f1b}"
       + ".api-share-menu[hidden]{display:none}"
-      + ".api-share-item{appearance:none;background:transparent;border:0;text-align:left;padding:9px 12px;border-radius:8px;font:600 14px/1.2 var(--sans,Inter,Arial,sans-serif);color:var(--ink,#2b2622);cursor:pointer;white-space:nowrap}"
-      + ".api-share-item:hover,.api-share-item:focus-visible{background:var(--wash,#f6f1e6);outline:none}";
+      + ".api-share-item{appearance:none;background:transparent;border:0;text-align:left;padding:9px 12px;border-radius:8px;font:600 14px/1.2 var(--sans,Inter,Arial,sans-serif);color:#241f1b !important;cursor:pointer;white-space:nowrap}"
+      + ".api-share-item:hover,.api-share-item:focus-visible{background:#efe8da;outline:none;color:#241f1b !important}";
     document.head.appendChild(s);
   }
 

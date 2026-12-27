@@ -31,12 +31,20 @@
     return;
   }
 
+  function environmentFlags() {
+    var flags = { webdriver: navigator.webdriver === true, plugins: 0 };
+    try { flags.plugins = (navigator.plugins && navigator.plugins.length) || 0; } catch (e) { }
+    return flags;
+  }
+
   function send(payload) {
     try {
+      var body = payload;
+      try { body = Object.assign({}, payload, environmentFlags()); } catch (e) { body = payload; }
       fetch(ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(body),
         keepalive: true,
         credentials: "omit",
         mode: "cors"

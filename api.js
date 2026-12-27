@@ -739,6 +739,33 @@
     { platform: "copy_link", label: "Copy link" }
   ];
 
+  /* Simple brand marks as inline SVG — no external image requests. */
+  var SHARE_LOGOS = {
+    native: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#241f1b" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>',
+    whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#25D366" d="M12.04 2C6.58 2 2.15 6.4 2.15 11.84c0 1.99.59 3.84 1.61 5.4L2 22l4.92-1.61a9.86 9.86 0 0 0 5.12 1.42h.01c5.46 0 9.89-4.4 9.89-9.84C21.94 6.4 17.5 2 12.04 2zm5.75 14.06c-.24.67-1.18 1.23-1.93 1.39-.51.11-1.18.2-3.43-.74-2.88-1.19-4.74-4.15-4.88-4.34-.14-.19-1.15-1.53-1.15-2.92 0-1.39.73-2.07.99-2.36.26-.29.57-.36.76-.36h.55c.17 0 .4-.06.62.48.24.58.81 2 .88 2.14.07.15.12.32.02.51-.1.19-.14.32-.28.49-.14.17-.3.38-.43.51-.14.14-.29.29-.12.56.17.28.74 1.22 1.59 1.98 1.1.97 2.02 1.27 2.3 1.42.29.14.45.12.62-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.64-.14.26.1 1.66.78 1.95.92.28.14.47.21.54.33.07.12.07.69-.17 1.36z"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M22 12.07C22 6.48 17.52 2 11.93 2S1.86 6.48 1.86 12.07c0 5.02 3.66 9.18 8.44 9.93v-7.02H7.9v-2.91h2.4V9.84c0-2.37 1.41-3.68 3.56-3.68 1.03 0 2.11.18 2.11.18v2.33h-1.19c-1.17 0-1.54.73-1.54 1.48v1.78h2.62l-.42 2.91h-2.2V22c4.78-.75 8.44-4.91 8.44-9.93z"/></svg>',
+    x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#241f1b" d="M18.24 2H21l-6.52 7.45L22.5 22h-6.9l-4.4-6.12L5.6 22H2.82l7.01-8.01L1.5 2h7.08l3.97 5.61L18.24 2zm-1.21 18h1.91L7.12 3.9H5.08L17.03 20z"/></svg>',
+    email: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#80643e" d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5L4 8V6l8 5 8-5v2z"/></svg>',
+    copy_link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#241f1b" d="M3.9 12a5 5 0 0 1 5-5h4v2h-4a3 3 0 1 0 0 6h4v2h-4a5 5 0 0 1-5-5zm5-1h6v2h-6v-2zm6.1-4h4a5 5 0 1 1 0 10h-4v-2h4a3 3 0 1 0 0-6h-4V7z"/></svg>'
+  };
+
+  function shareLogo(platform) {
+    var wrap = document.createElement("span");
+    wrap.className = "api-share-logo";
+    wrap.setAttribute("aria-hidden", "true");
+    wrap.innerHTML = SHARE_LOGOS[platform] || SHARE_LOGOS.native;
+    return wrap;
+  }
+
+  function shareMenuLabel(platform, label) {
+    var row = document.createDocumentFragment();
+    row.appendChild(shareLogo(platform));
+    var span = document.createElement("span");
+    span.textContent = label;
+    row.appendChild(span);
+    return row;
+  }
+
   var shareMenus = [];
 
   function closeShareMenus(except) {
@@ -765,10 +792,12 @@
     s.id = "api-share-styles";
     /* Fixed panel colours so dark-mode --ink (light text) cannot wash out the menu. */
     s.textContent = ".api-share-wrap{position:relative;display:inline-flex}"
-      + ".api-share-menu{position:absolute;z-index:40;top:calc(100% + 6px);left:0;min-width:172px;display:flex;flex-direction:column;padding:6px;background:#fffdf7;border:1px solid #c4b39a;border-radius:12px;box-shadow:0 10px 24px rgba(43,38,34,.22);color:#241f1b}"
+      + ".api-share-menu{position:absolute;z-index:40;top:calc(100% + 6px);left:0;min-width:188px;display:flex;flex-direction:column;padding:6px;background:#fffdf7;border:1px solid #c4b39a;border-radius:12px;box-shadow:0 10px 24px rgba(43,38,34,.22);color:#241f1b}"
       + ".api-share-menu[hidden]{display:none}"
-      + ".api-share-item{appearance:none;background:transparent;border:0;text-align:left;padding:9px 12px;border-radius:8px;font:600 14px/1.2 var(--sans,Inter,Arial,sans-serif);color:#241f1b !important;cursor:pointer;white-space:nowrap}"
-      + ".api-share-item:hover,.api-share-item:focus-visible{background:#efe8da;outline:none;color:#241f1b !important}";
+      + ".api-share-item{appearance:none;background:transparent;border:0;display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border-radius:8px;font:600 14px/1.2 var(--sans,Inter,Arial,sans-serif);color:#241f1b !important;cursor:pointer;white-space:nowrap;width:100%;box-sizing:border-box}"
+      + ".api-share-item:hover,.api-share-item:focus-visible{background:#efe8da;outline:none;color:#241f1b !important}"
+      + ".api-share-logo{flex:0 0 20px;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center}"
+      + ".api-share-logo svg{width:18px;height:18px;display:block}";
     document.head.appendChild(s);
   }
 
@@ -841,7 +870,7 @@
       nativeBtn.type = "button";
       nativeBtn.className = "api-share-item";
       nativeBtn.setAttribute("role", "menuitem");
-      nativeBtn.textContent = "Share…";
+      nativeBtn.appendChild(shareMenuLabel("native", "Share…"));
       tagItem(nativeBtn, "native");
       nativeBtn.addEventListener("click", function (e) {
         e.preventDefault();
@@ -857,7 +886,7 @@
       item.type = "button";
       item.className = "api-share-item";
       item.setAttribute("role", "menuitem");
-      item.textContent = target.label;
+      item.appendChild(shareMenuLabel(target.platform, target.label));
       tagItem(item, target.platform);
       if (target.platform === "copy_link") {
         item.addEventListener("click", function (e) {

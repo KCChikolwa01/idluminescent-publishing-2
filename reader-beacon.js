@@ -661,13 +661,12 @@
       maxScroll = finalPct;
     }
 
-    /* Prioritise the final summary request. */
-
-    flushSummary();
-
-    /* Check for any remaining milestones. */
+    /* Remaining milestones first, so a late 100% sets instantComplete
+       before the summary is sent. */
 
     checkMilestones();
+
+    flushSummary();
 
     /* Send anything still buffered, then the page view, carrying the verdict
        the final check may just have set. */

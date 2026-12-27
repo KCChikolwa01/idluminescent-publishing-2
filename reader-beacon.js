@@ -314,7 +314,9 @@
      exclude a reader on speed alone. */
 
   var INSTANT_SCROLL_MS = 3000;
-  var PAGE_START = Date.now();
+  /* Set once, when the article body actually exists. Starting the clock at
+     script execution measured the fetch, not the reading. */
+  var PAGE_START = 0;
   var instantComplete = false;
 
   function requiresScrolling() {
@@ -595,6 +597,8 @@
     root = contentRoot();
 
     if (!root) return false;
+
+    if (!PAGE_START) PAGE_START = Date.now();
 
     engagementStarted = true;
 

@@ -14,6 +14,12 @@
  * A sharing event records that the reader started a share. It never proves the
  * link was delivered, opened or read. No recipient, address or message content
  * is ever collected.
+ *
+ * On article and note pages the engagement tracker below also sends read_time,
+ * scroll_depth and read_summary. Those events, and the page view, carry
+ * "instantComplete" when a page that genuinely needs scrolling reached the
+ * bottom within three seconds. The Worker records that as suspected automation:
+ * an indicator, never a confirmed bot verdict.
  */
 
 (function () {
@@ -139,6 +145,11 @@
       payload.maxScroll = extra.maxScroll;
     }
 
+    /* Only ever added when true, so ordinary payloads stay unchanged. */
+    if (extra && extra.instantComplete === true) {
+      payload.instantComplete = true;
+    }
+
     return payload;
   }
 
@@ -172,11 +183,22 @@
       pathname.indexOf("/books/") === 0;
   }
 
-  /* Page view tracking. */
+  /* Page view tracking.
+     On article and note pages the page view is deferred by up to
+     INSTANT_SCROLL_MS so it can carry the behavioural verdict. Every other page
+     sends immediately, because no engagement tracking runs there. */
 
-  send(base("page_view", {
-    loadMs: loadMs()
-  }));
+  var pageViewSent = false;
+
+  function sendPageView() {
+    if (pageViewSent) return;
+    pageViewSent = true;
+
+    send(base("page_view", {
+      loadMs: loadMs(),
+      instantComplete: instantComplete
+    }));
+  }
 
   /* Book clicks and outbound links. */
 
@@ -272,7 +294,10 @@
     (path.indexOf("/notes/") === 0 &&
       path !== "/notes/");
 
-  if (!isContentPage) return;
+  if (!isContentPage) {
+    sendPageView();
+    return;
+  }
 
   /* Content selectors. */
 
@@ -283,6 +308,27 @@
 
   var TIME_MILESTONES = [15, 30, 60, 120];
   var SCROLL_MILESTONES = [25, 50, 75, 90, 100];
+
+  /* Behavioural timing. Measures how long after the page started the reader
+     reached the bottom. Used only to flag suspected automation - never to
+     exclude a reader on speed alone. */
+
+  var INSTANT_SCROLL_MS = 3000;
+  var PAGE_START = Date.now();
+  var instantComplete = false;
+
+  function requiresScrolling() {
+    try {
+      if (!root) return false;
+      return root.offsetHeight > (window.innerHeight || 0) * 1.2;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /* Close the decision window, then send the page view with its verdict. */
+
+  setTimeout(sendPageView, INSTANT_SCROLL_MS);
 
   /* Reading-time state. */
 
@@ -298,6 +344,49 @@
   var sentTime = {};
   var sentScroll = {};
   var summarySent = false;
+
+  /* Scroll events are buffered until the verdict is known, so every milestone
+     from one page carries the same classification. */
+
+  var scrollBuffer = [];
+  var scrollFlushed = false;
+
+  function flushScrollBuffer() {
+    if (scrollFlushed) return;
+
+    scrollFlushed = true;
+
+    var items = scrollBuffer;
+    scrollBuffer = [];
+
+    items.forEach(function (item, index) {
+      setTimeout(function () {
+        send(base("scroll_depth", {
+          target: String(item.value),
+          loadMs: item.loadMs,
+          instantComplete: instantComplete
+        }));
+      }, index * 150);
+    });
+  }
+
+  function queueScroll(value, elapsedMs) {
+    if (scrollFlushed) {
+      send(base("scroll_depth", {
+        target: String(value),
+        loadMs: elapsedMs,
+        instantComplete: instantComplete
+      }));
+      return;
+    }
+
+    scrollBuffer.push({
+      value: value,
+      loadMs: elapsedMs
+    });
+  }
+
+  setTimeout(flushScrollBuffer, INSTANT_SCROLL_MS);
 
   /* Find the rendered article or note. */
 
@@ -443,38 +532,39 @@
       if (maxScroll >= s && !sentScroll[s]) {
         sentScroll[s] = true;
         pendingScroll.push(s);
+
+        /* The bottom was reached. Decide once, here. */
+        if (s >= 100) {
+          instantComplete = requiresScrolling() &&
+            (Date.now() - PAGE_START) < INSTANT_SCROLL_MS;
+        }
       }
     }
 
     /*
      * Stagger milestone requests by 150 ms.
-     * This applies to milestones detected during normal reading.
+     * Reading-time events go straight out; scroll events are buffered so they
+     * all carry the same verdict as the 100% milestone.
      */
 
-    var queue = [];
-
-    pendingTime.forEach(function (value) {
-      queue.push({
-        type: "read_time",
-        value: value
-      });
-    });
-
-    pendingScroll.forEach(function (value) {
-      queue.push({
-        type: "scroll_depth",
-        value: value
-      });
-    });
-
-    queue.forEach(function (item, index) {
+    pendingTime.forEach(function (value, index) {
       setTimeout(function () {
-        send(base(item.type, {
-          target: String(item.value),
-          loadMs: elapsedMs
+        send(base("read_time", {
+          target: String(value),
+          loadMs: elapsedMs,
+          instantComplete: instantComplete
         }));
       }, index * 150);
     });
+
+    pendingScroll.forEach(function (value) {
+      queueScroll(value, elapsedMs);
+    });
+
+    /* Decided early: send the buffered milestones now, with the verdict. */
+    if (instantComplete) {
+      flushScrollBuffer();
+    }
   }
 
   /* Send the final reading summary once. */
@@ -486,7 +576,8 @@
 
     var payload = base("read_summary", {
       loadMs: currentActiveMs(),
-      maxScroll: maxScroll
+      maxScroll: maxScroll,
+      instantComplete: instantComplete
     });
 
     if (maxScroll >= 100) {
@@ -577,6 +668,13 @@
     /* Check for any remaining milestones. */
 
     checkMilestones();
+
+    /* Send anything still buffered, then the page view, carrying the verdict
+       the final check may just have set. */
+
+    flushScrollBuffer();
+
+    sendPageView();
   });
 
   /* Track scrolling while the timer is running. */

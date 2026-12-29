@@ -400,10 +400,10 @@
     var s = document.createElement("style");
     s.id = "api-card-style";
     s.textContent =
-      ".post.api-feed-card{display:grid!important;grid-template-columns:38.2% 1fr!important;align-items:stretch!important;gap:0!important;height:auto!important;max-height:none!important;min-height:0!important;padding:34px!important;overflow:hidden!important;border-radius:21px!important}"
+      ".post.api-feed-card{display:grid!important;grid-template-columns:38.2% 1fr!important;align-items:stretch!important;gap:0!important;height:auto!important;max-height:none!important;min-height:0!important;padding:34px!important;overflow:hidden!important;border-radius:21px!important;background:#fffdf7!important;border:1px solid #c4b39a!important;color:#241f1b!important;box-shadow:0 8px 24px rgba(36,31,27,.06)!important}"
       + ".post.api-feed-card:not(:has(.api-thumb)){grid-template-columns:1fr!important}"
       + ".post.api-feed-card>.api-card-title-link,.post.api-feed-card>h3{grid-column:1 / -1!important;grid-row:1!important;display:block!important;padding:0 0 21px!important;margin:0!important;text-decoration:none!important;color:inherit!important;overflow:visible!important}"
-      + ".post.api-feed-card h3{margin:0!important;font-size:34px!important;line-height:1.2!important;font-weight:800!important;letter-spacing:-.01em!important;overflow:visible!important}"
+      + ".post.api-feed-card h3{margin:0!important;font-size:34px!important;line-height:1.2!important;font-weight:800!important;letter-spacing:-.01em!important;overflow:visible!important;color:#241f1b!important}.post.api-feed-card .api-card-brand-name{color:#241f1b!important}.post.api-feed-card .api-card-brand-meta{color:#5a5148!important;opacity:1!important}.post.api-feed-card .api-card-excerpt,.post.api-feed-card .api-card-sub{color:#494139!important}.post.api-feed-card .api-continue{color:#241f1b!important;background:#fffdf7!important;border:1px solid #c4b39a!important}.post.api-feed-card .api-card-body{background:transparent!important;color:#241f1b!important}"
       + ".post.api-feed-card .api-thumb{grid-column:1!important;grid-row:2!important;position:relative!important;display:block!important;width:100%!important;height:100%!important;min-height:233px!important;margin:0!important;aspect-ratio:auto!important;border-radius:13px!important;overflow:hidden!important;background:#efe8da!important}"
       + ".post.api-feed-card .api-thumb img{position:absolute!important;inset:0!important;z-index:0!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center top!important;display:block!important;border-radius:0!important}"
       + ".post.api-feed-card .api-card-on-pic{position:absolute!important;left:0!important;right:0!important;bottom:0!important;z-index:3!important;display:block!important;padding:34px 21px 13px!important;background:linear-gradient(to top,rgba(36,31,27,.55) 0%,rgba(36,31,27,.12) 55%,rgba(36,31,27,0) 100%)!important;pointer-events:none!important}"
@@ -1650,150 +1650,12 @@
     parent.appendChild(slot);
   }
 
-  function ensureLetterCardStyles() {
-    if (document.getElementById("api-letter-card-styles")) return;
-    var s = document.createElement("style");
-    s.id = "api-letter-card-styles";
-    /* Fixed cream palette — site dark mode must not invert letter card text. */
-    s.textContent = ""
-      + "#api-box.api-list{display:flex;flex-direction:column;gap:21px}"
-      + "#api-box.api-list>.label{margin:0 0 8px;color:#494139}"
-      + ".api-letter-wrap{display:flex;flex-direction:column;gap:13px;margin:0 0 8px}"
-      + "#api-box .post.api-feed-card.api-letter-card{"
-      + "display:flex!important;flex-direction:column!important;gap:0!important;"
-      + "grid-template-columns:none!important;padding:21px!important;"
-      + "background:#fffdf7!important;border:1px solid #c4b39a!important;"
-      + "border-radius:21px!important;box-shadow:0 8px 24px rgba(36,31,27,.1)!important;"
-      + "color:#241f1b!important}"
-      + "#api-box .post.api-letter-card>.api-card-title-link,"
-      + "#api-box .post.api-letter-card>h3,"
-      + "#api-box .post.api-letter-card .api-thumb,"
-      + "#api-box .post.api-letter-card .api-card-body,"
-      + "#api-box .post.api-letter-card a{"
-      + "grid-column:auto!important;grid-row:auto!important;width:100%!important;"
-      + "color:#241f1b!important;background:transparent!important}"
-      + "#api-box .post.api-letter-card>.api-card-title-link,"
-      + "#api-box .post.api-letter-card>h3{padding:0 0 13px!important;text-decoration:none!important}"
-      + "#api-box .post.api-letter-card h3{"
-      + "font-size:clamp(22px,4vw,28px)!important;line-height:1.2!important;font-weight:700!important;"
-      + "color:#241f1b!important;margin:0!important}"
-      + "#api-box .post.api-letter-card .api-thumb{"
-      + "position:relative!important;display:block!important;min-height:200px!important;"
-      + "aspect-ratio:1.618/1!important;border-radius:13px!important;overflow:hidden!important;"
-      + "margin:0 0 13px!important;background:#efe8da!important}"
-      + "#api-box .post.api-letter-card .api-thumb img{"
-      + "position:absolute!important;inset:0!important;width:100%!important;height:100%!important;"
-      + "object-fit:cover!important;object-position:center!important}"
-      + "#api-box .post.api-letter-card .api-card-body{"
-      + "padding:0!important;display:flex!important;flex-direction:column!important;gap:13px!important;"
-      + "background:transparent!important;color:#241f1b!important}"
-      + "#api-box .post.api-letter-card .api-card-brand,"
-      + "#api-box .post.api-letter-card .api-card-brand-copy,"
-      + "#api-box .post.api-letter-card .api-card-brand-name,"
-      + "#api-box .post.api-letter-card .api-card-brand-meta{"
-      + "background:transparent!important;color:#241f1b!important}"
-      + "#api-box .post.api-letter-card .api-card-brand{"
-      + "display:flex!important;align-items:center!important;gap:13px!important;margin:0!important}"
-      + "#api-box .post.api-letter-card .api-card-brand-name{"
-      + "display:block!important;font:700 14px/1.3 Inter,Arial,sans-serif!important;color:#241f1b!important}"
-      + "#api-box .post.api-letter-card .api-card-brand-meta{"
-      + "display:block!important;font:600 12px/1.3 Inter,Arial,sans-serif!important;"
-      + "letter-spacing:.04em!important;text-transform:uppercase!important;color:#5a5148!important}"
-      + "#api-box .post.api-letter-card .api-card-excerpt{"
-      + "font-size:16px!important;line-height:1.55!important;color:#494139!important;"
-      + "margin:0!important;background:transparent!important}"
-      + "#api-box .post.api-letter-card .api-continue{"
-      + "align-self:flex-start!important;margin-top:4px!important;"
-      + "display:inline-flex!important;align-items:center!important;justify-content:center!important;"
-      + "padding:11px 18px!important;border-radius:999px!important;"
-      + "border:1px solid #c4b39a!important;background:#fffdf7!important;"
-      + "color:#241f1b!important;font:600 14px/1 Inter,Arial,sans-serif!important;"
-      + "text-decoration:none!important;box-shadow:none!important}"
-      + "#api-box .post.api-letter-card .api-continue:hover,"
-      + "#api-box .post.api-letter-card .api-continue:focus-visible{"
-      + "background:#efe8da!important;color:#241f1b!important}"
-      + "#api-box .post.api-letter-card .api-letter-fallback{"
-      + "display:flex!important;align-items:center!important;justify-content:center!important;"
-      + "min-height:160px!important;border-radius:13px!important;margin:0 0 13px!important;"
-      + "background:linear-gradient(145deg,#f6f1e6 0%,#efe8da 55%,#e7dcc8 100%)!important;"
-      + "border:1px solid rgba(196,179,154,.55)!important}"
-      + "#api-box .post.api-letter-card .api-letter-fallback img{"
-      + "width:55px!important;height:55px!important;border-radius:50%!important;object-fit:cover!important;"
-      + "box-shadow:0 4px 14px rgba(36,31,27,.12)!important}"
-      + "#api-box .api-letter-wrap .api-card-actions{"
-      + "display:flex!important;gap:13px!important;align-items:center!important;"
-      + "padding:0 4px!important;margin:0!important;background:transparent!important}"
-      + "#api-box .api-letter-wrap .api-card-actions .api-icon-btn,"
-      + "#api-box .api-letter-wrap .api-card-actions .api-share{"
-      + "background:transparent!important;color:#c9b896!important;border-color:rgba(201,184,150,.45)!important}"
-      + "#api-box .api-letter-wrap .api-card-actions .api-icon-btn svg,"
-      + "#api-box .api-letter-wrap .api-card-actions .api-share svg{"
-      + "stroke:currentColor!important}";
-    document.head.appendChild(s);
-  }
-
-  function appendLetterCard(box, it) {
-    ensureLetterCardStyles();
-    var href = letterHref(it);
-    var wrap = el("div", "api-letter-wrap");
-    var card = el("div", "post api-card-stack api-feed-card api-letter-card");
-    var pics = imageList(it);
-    var title = el("h3", null, it.title);
-    if (href) {
-      var titleLink = document.createElement("a");
-      titleLink.href = href;
-      titleLink.className = "api-card-title-link";
-      titleLink.appendChild(title);
-      card.appendChild(titleLink);
-    } else {
-      card.appendChild(title);
-    }
-    if (pics.length) {
-      var thumbWrap = document.createElement(href ? "a" : "div");
-      if (href) thumbWrap.href = href;
-      thumbWrap.className = "api-thumb";
-      var img = document.createElement("img");
-      img.src = pics[0];
-      img.alt = "";
-      img.loading = "lazy";
-      thumbWrap.appendChild(img);
-      card.appendChild(thumbWrap);
-    } else {
-      var fallback = el("div", "api-letter-fallback");
-      var mark = document.createElement("img");
-      mark.src = "/brand/mark.jpg";
-      mark.alt = "";
-      fallback.appendChild(mark);
-      if (href) {
-        var flink = document.createElement("a");
-        flink.href = href;
-        flink.className = "api-thumb-link";
-        flink.style.textDecoration = "none";
-        flink.style.color = "inherit";
-        flink.appendChild(fallback);
-        card.appendChild(flink);
-      } else {
-        card.appendChild(fallback);
-      }
-    }
-    var body = el("div", "api-card-body");
-    body.appendChild(brandRow(it, "Letter"));
-    var ex = shortExcerpt(it);
-    if (ex) body.appendChild(el("p", "api-card-excerpt", ex));
-    if (href) addContinueReading(body, href);
-    card.appendChild(body);
-    wrap.appendChild(card);
-    box.appendChild(wrap);
-    addCardActionBar(wrap, it, letterShareUrl(it), "newsletter");
-  }
-
   function renderReflections(box, items) {
-    ensureLetterCardStyles();
     box.textContent = "";
     var head = el("p", "label", "Letters");
     box.appendChild(head);
     items.forEach(function (it) {
-      appendLetterCard(box, it);
+      appendFeedCard(box, it, letterHref(it), "Letter", letterShareUrl(it), "newsletter");
     });
   }
 

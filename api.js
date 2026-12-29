@@ -257,11 +257,16 @@
     var man = MANUAL[kind] || { slugs: [], titles: [] };
     man.slugs.forEach(function (s) { seenSlug[s] = 1; });
     man.titles.forEach(function (t) { seenTitle[t] = 1; });
+    /* Letters often share a series title ("The Luminescent Letter"). Dedupe by
+       slug/id only so each edition still appears. */
+    var titleDedupe = kind !== "reflections" && kind !== "newsletter";
     return items.filter(function (it) {
       var slug = String(it.slug || "").toLowerCase(), title = norm(it.title), id = it.id != null ? String(it.id) : "";
-      if ((slug && seenSlug[slug]) || seenTitle[title] || (id && seenId[id])) return false;
+      if (slug && seenSlug[slug]) return false;
+      if (id && seenId[id]) return false;
+      if (titleDedupe && title && seenTitle[title]) return false;
       if (slug) seenSlug[slug] = 1;
-      seenTitle[title] = 1;
+      if (titleDedupe && title) seenTitle[title] = 1;
       if (id) seenId[id] = 1;
       return true;
     });
@@ -1645,12 +1650,115 @@
     parent.appendChild(slot);
   }
 
+  function ensureLetterCardStyles() {
+    if (document.getElementById("api-letter-card-styles")) return;
+    var s = document.createElement("style");
+    s.id = "api-letter-card-styles";
+    s.textContent = ""
+      + "#api-box.api-list{display:flex;flex-direction:column;gap:21px}"
+      + "#api-box.api-list>.label{margin:0 0 8px}"
+      + ".api-letter-wrap{display:flex;flex-direction:column;gap:13px;margin:0 0 8px}"
+      + "#api-box .post.api-feed-card.api-letter-card{"
+      + "display:flex!important;flex-direction:column!important;gap:0!important;"
+      + "grid-template-columns:none!important;padding:21px!important;"
+      + "background:#fffdf7!important;border:1px solid var(--line,#c4b39a)!important;"
+      + "border-radius:21px!important;box-shadow:0 8px 24px rgba(36,31,27,.06)!important}"
+      + "#api-box .post.api-letter-card>.api-card-title-link,"
+      + "#api-box .post.api-letter-card>h3,"
+      + "#api-box .post.api-letter-card .api-thumb,"
+      + "#api-box .post.api-letter-card .api-card-body{"
+      + "grid-column:auto!important;grid-row:auto!important;width:100%!important}"
+      + "#api-box .post.api-letter-card>.api-card-title-link,"
+      + "#api-box .post.api-letter-card>h3{padding:0 0 13px!important}"
+      + "#api-box .post.api-letter-card h3{font-size:clamp(22px,4vw,28px)!important;line-height:1.2!important;font-weight:700!important}"
+      + "#api-box .post.api-letter-card .api-thumb{"
+      + "position:relative!important;display:block!important;min-height:200px!important;"
+      + "aspect-ratio:1.618/1!important;border-radius:13px!important;overflow:hidden!important;"
+      + "margin:0 0 13px!important;background:#efe8da!important}"
+      + "#api-box .post.api-letter-card .api-thumb img{"
+      + "position:absolute!important;inset:0!important;width:100%!important;height:100%!important;"
+      + "object-fit:cover!important;object-position:center!important}"
+      + "#api-box .post.api-letter-card .api-card-body{"
+      + "padding:0!important;display:flex!important;flex-direction:column!important;gap:13px!important}"
+      + "#api-box .post.api-letter-card .api-letter-fallback{"
+      + "display:flex!important;align-items:center!important;justify-content:center!important;"
+      + "min-height:160px!important;border-radius:13px!important;margin:0 0 13px!important;"
+      + "background:linear-gradient(145deg,#f6f1e6 0%,#efe8da 55%,#e7dcc8 100%)!important;"
+      + "border:1px solid rgba(196,179,154,.55)!important}"
+      + "#api-box .post.api-letter-card .api-letter-fallback img{"
+      + "width:55px!important;height:55px!important;border-radius:50%!important;object-fit:cover!important;"
+      + "box-shadow:0 4px 14px rgba(36,31,27,.12)!important}"
+      + "#api-box .api-letter-wrap .api-card-actions{"
+      + "display:flex!important;gap:13px!important;align-items:center!important;"
+      + "padding:0 4px!important;margin:0!important}"
+      + "#api-box .post.api-letter-card .api-card-excerpt{"
+      + "font-size:16px!important;line-height:1.55!important;color:var(--soft,#494139)!important;margin:0!important}"
+      + "#api-box .post.api-letter-card .api-continue{align-self:flex-start!important;margin-top:4px!important}";
+    document.head.appendChild(s);
+  }
+
+  function appendLetterCard(box, it) {
+    ensureLetterCardStyles();
+    var href = letterHref(it);
+    var wrap = el("div", "api-letter-wrap");
+    var card = el("div", "post api-card-stack api-feed-card api-letter-card");
+    var pics = imageList(it);
+    var title = el("h3", null, it.title);
+    if (href) {
+      var titleLink = document.createElement("a");
+      titleLink.href = href;
+      titleLink.className = "api-card-title-link";
+      titleLink.appendChild(title);
+      card.appendChild(titleLink);
+    } else {
+      card.appendChild(title);
+    }
+    if (pics.length) {
+      var thumbWrap = document.createElement(href ? "a" : "div");
+      if (href) thumbWrap.href = href;
+      thumbWrap.className = "api-thumb";
+      var img = document.createElement("img");
+      img.src = pics[0];
+      img.alt = "";
+      img.loading = "lazy";
+      thumbWrap.appendChild(img);
+      card.appendChild(thumbWrap);
+    } else {
+      var fallback = el("div", "api-letter-fallback");
+      var mark = document.createElement("img");
+      mark.src = "/brand/mark.jpg";
+      mark.alt = "";
+      fallback.appendChild(mark);
+      if (href) {
+        var flink = document.createElement("a");
+        flink.href = href;
+        flink.className = "api-thumb-link";
+        flink.style.textDecoration = "none";
+        flink.style.color = "inherit";
+        flink.appendChild(fallback);
+        card.appendChild(flink);
+      } else {
+        card.appendChild(fallback);
+      }
+    }
+    var body = el("div", "api-card-body");
+    body.appendChild(brandRow(it, "Letter"));
+    var ex = shortExcerpt(it);
+    if (ex) body.appendChild(el("p", "api-card-excerpt", ex));
+    if (href) addContinueReading(body, href);
+    card.appendChild(body);
+    wrap.appendChild(card);
+    box.appendChild(wrap);
+    addCardActionBar(wrap, it, letterShareUrl(it), "newsletter");
+  }
+
   function renderReflections(box, items) {
+    ensureLetterCardStyles();
     box.textContent = "";
     var head = el("p", "label", "Letters");
     box.appendChild(head);
     items.forEach(function (it) {
-      appendFeedCard(box, it, letterHref(it), "Letter", letterShareUrl(it), "newsletter");
+      appendLetterCard(box, it);
     });
   }
 

@@ -1419,6 +1419,150 @@
     return found;
   }
 
+  var READ_NEXT = {
+    "insecurity-be26081e": [
+      { kind: "note", slug: "the-wound-of-the-closed-door-775fd52c", title: "The Wound of the Closed Door" },
+      { kind: "article", slug: "fire-fright-freeze-ae4c70fc", title: "Fire, Fright, Freeze" }
+    ],
+    "the-wound-of-the-closed-door-775fd52c": [
+      { kind: "note", slug: "insecurity-be26081e", title: "Insecurity" },
+      { kind: "article", slug: "fire-fright-freeze-ae4c70fc", title: "Fire, Fright, Freeze" }
+    ],
+    "inner-nobility-305d9923": [
+      { kind: "note", slug: "the-enigma-of-pride-b1944008", title: "The Enigma of Pride" },
+      { kind: "note", slug: "insecurity-be26081e", title: "Insecurity" }
+    ],
+    "the-enigma-of-pride-b1944008": [
+      { kind: "note", slug: "inner-nobility-305d9923", title: "Inner Nobility" },
+      { kind: "note", slug: "insecurity-be26081e", title: "Insecurity" }
+    ],
+    "brutalization-36143a0b": [
+      { kind: "article", slug: "fire-fright-freeze-ae4c70fc", title: "Fire, Fright, Freeze" },
+      { kind: "note", slug: "insecurity-be26081e", title: "Insecurity" }
+    ],
+    "fire-fright-freeze-ae4c70fc": [
+      { kind: "article", slug: "the-art-of-negotiation-f4f9b1cd", title: "The Art of Negotiation" },
+      { kind: "note", slug: "insecurity-be26081e", title: "Insecurity" }
+    ],
+    "the-art-of-negotiation-f4f9b1cd": [
+      { kind: "article", slug: "fire-fright-freeze-ae4c70fc", title: "Fire, Fright, Freeze" },
+      { kind: "note", slug: "the-enigma-of-pride-b1944008", title: "The Enigma of Pride" }
+    ]
+  };
+
+  function ensureEndMatterStyles() {
+    if (document.getElementById("api-end-matter-style")) return;
+    var s = document.createElement("style");
+    s.id = "api-end-matter-style";
+    s.textContent = ""
+      + ".api-passalong{margin:34px 0 21px;padding:21px;border:1px solid #c4b39a;border-radius:21px;background:#fffdf7;color:#241f1b}"
+      + ".api-passalong p{margin:0 0 13px;font-size:18px;line-height:1.45;color:#241f1b}"
+      + ".api-passalong-row{display:flex;flex-wrap:wrap;gap:13px}"
+      + ".api-passalong-row a,.api-passalong-row button{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:999px;border:1px solid #241f1b;background:#241f1b;color:#fffdf7;font:700 15px/1 Inter,Arial,sans-serif;text-decoration:none;cursor:pointer}"
+      + ".api-passalong-row .api-pass-copy{background:#fffdf7;color:#241f1b}"
+      + ".api-read-next{margin:21px 0 34px}"
+      + ".api-read-next .label{margin:0 0 13px}"
+      + ".api-read-next-list{display:flex;flex-direction:column;gap:13px}"
+      + ".api-read-next a{display:block;padding:18px 18px;border:1px solid #c4b39a;border-radius:16px;background:#fffdf7;color:#241f1b;text-decoration:none;min-height:72px;box-sizing:border-box}"
+      + ".api-read-next a span{display:block;font:700 12px/1.2 Inter,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#5a5148;margin-bottom:6px}"
+      + ".api-read-next a strong{display:block;font:700 20px/1.25 'Source Serif 4',Georgia,serif;color:#241f1b}";
+    document.head.appendChild(s);
+  }
+
+  function pieceHref(kind, slug) {
+    if (kind === "article") return "/articles/" + encodeURIComponent(slug) + "/";
+    return "/notes/" + encodeURIComponent(slug) + "/";
+  }
+
+  function appendPassAlong(parent, it, shareUrl) {
+    if (!parent || !shareUrl || parent.querySelector(".api-passalong")) return;
+    ensureEndMatterStyles();
+    var box = el("aside", "api-passalong");
+    box.appendChild(el("p", null, "Know someone who needs to read this?"));
+    var row = el("div", "api-passalong-row");
+    var title = String((it && it.title) || "");
+    var text = String((it && (it.excerpt || it.title)) || "").trim();
+    var wa = document.createElement("a");
+    wa.href = shareDestination("whatsapp", shareUrl, title, text);
+    wa.target = "_blank";
+    wa.rel = "noopener noreferrer";
+    wa.textContent = "WhatsApp";
+    wa.setAttribute("data-share", "whatsapp");
+    wa.setAttribute("data-content-type", shareKindOf(it));
+    wa.setAttribute("data-content-slug", String((it && it.slug) || ""));
+    row.appendChild(wa);
+    var copy = document.createElement("button");
+    copy.type = "button";
+    copy.className = "api-pass-copy";
+    copy.textContent = "Copy link";
+    copy.setAttribute("data-share", "copy_link");
+    copy.setAttribute("data-content-type", shareKindOf(it));
+    copy.setAttribute("data-content-slug", String((it && it.slug) || ""));
+    copy.addEventListener("click", function (e) {
+      e.preventDefault();
+      copyShareLink(copy, shareUrl, null);
+      copy.textContent = "Link copied";
+      setTimeout(function () { copy.textContent = "Copy link"; }, 2000);
+    });
+    row.appendChild(copy);
+    box.appendChild(row);
+    parent.appendChild(box);
+  }
+
+  function paintReadNext(parent, picks) {
+    if (!parent || !picks || !picks.length || parent.querySelector(".api-read-next")) return;
+    ensureEndMatterStyles();
+    var wrap = el("section", "api-read-next");
+    wrap.appendChild(el("p", "label", "Read next"));
+    var list = el("div", "api-read-next-list");
+    picks.slice(0, 2).forEach(function (pick) {
+      var a = document.createElement("a");
+      a.href = pieceHref(pick.kind, pick.slug);
+      var k = document.createElement("span");
+      k.textContent = pick.kind === "article" ? "Article" : "Note";
+      var t = document.createElement("strong");
+      t.textContent = pick.title;
+      a.appendChild(k);
+      a.appendChild(t);
+      list.appendChild(a);
+    });
+    wrap.appendChild(list);
+    parent.appendChild(wrap);
+  }
+
+  function appendReadNext(parent, it, kind) {
+    var slug = String((it && it.slug) || "");
+    var hand = READ_NEXT[slug];
+    if (hand && hand.length) {
+      paintReadNext(parent, hand);
+      return;
+    }
+    Promise.all([
+      fetchItems(ENDPOINTS.notes).catch(function () { return []; }),
+      fetchItems(ENDPOINTS.articles).catch(function () { return []; })
+    ]).then(function (results) {
+      var pool = [];
+      (results[0] || []).forEach(function (row) {
+        if (String(row.slug || "") && String(row.slug) !== slug) {
+          pool.push({ kind: "note", slug: row.slug, title: row.title || "Note", t: Date.parse(row.created_at || row.published_at || 0) || 0 });
+        }
+      });
+      (results[1] || []).forEach(function (row) {
+        if (String(row.slug || "") && String(row.slug) !== slug) {
+          pool.push({ kind: "article", slug: row.slug, title: row.title || "Article", t: Date.parse(row.created_at || row.published_at || 0) || 0 });
+        }
+      });
+      pool.sort(function (a, b) { return b.t - a.t; });
+      paintReadNext(parent, pool.slice(0, 2));
+    }).catch(function () {});
+  }
+
+  function appendPieceClose(parent, it, shareUrl, kind) {
+    appendPassAlong(parent, it, shareUrl);
+    appendReadNext(parent, it, kind);
+    appendRelatedSlot(parent, kind === "article" ? "articles" : "notes", it && it.slug);
+  }
+
   function initNoteReader(box) {
     ensureRelatedScript();
     var params = new URLSearchParams(location.search || "");
@@ -1453,6 +1597,7 @@
       appendPlaced(box, it.content || "", placementList(it));
       appendPromo(box, it.book_promo);
       appendAckSponsorship(box, it);
+      appendPieceClose(box, it, noteShareUrl(it), "note");
       appendArticleSignup(box);
       try {
         setCanonical(noteShareUrl(it));
@@ -1553,6 +1698,7 @@
       appendPlaced(box, it.content || "", placementList(it));
       appendPromo(box, it.book_promo);
       appendAckSponsorship(box, it);
+      appendPieceClose(box, it, articleShareUrl(it), "article");
       appendArticleSignup(box);
       try {
         setCanonical(articleShareUrl(it));

@@ -182,6 +182,37 @@
     });
   }
 
+  function primaryBuy(book, formats) {
+    var links = shopLinks(book, formats);
+    if (!links.length) return null;
+    var prefer = ["paperback", "amazon", "buy", "ebook", "kobo", "audiobook"];
+    var i, j, label;
+    for (i = 0; i < prefer.length; i++) {
+      for (j = 0; j < links.length; j++) {
+        label = String(links[j].label || "").toLowerCase();
+        if (label.indexOf(prefer[i]) !== -1 || links[j].store === prefer[i]) return links[j];
+      }
+    }
+    return links[0];
+  }
+
+  function buyButton(book, formats, className) {
+    var a = document.createElement("a");
+    a.className = className || "btn btn-glow btn-sm btn-block";
+    var primary = primaryBuy(book, formats);
+    if (primary) {
+      a.href = primary.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = "Buy the book";
+      a.title = "Buy — " + primary.label;
+    } else {
+      a.href = bookHref(book);
+      a.textContent = "View the book";
+    }
+    return a;
+  }
+
   function renderLibrary(books, formats) {
     var grid = document.querySelector("#library .grid");
     if (!grid) return;
@@ -235,11 +266,7 @@
         });
         card.appendChild(row);
       }
-      var open = document.createElement("a");
-      open.className = "btn btn-glow btn-sm btn-block";
-      open.href = bookHref(book);
-      open.textContent = "Open the book";
-      card.appendChild(open);
+      card.appendChild(buyButton(book, formats));
       grid.appendChild(card);
     });
   }
@@ -318,7 +345,7 @@
         a.href = item.url;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
-        a.textContent = "Open";
+        a.textContent = "Buy";
         row.appendChild(label);
         row.appendChild(a);
         buy.appendChild(row);
@@ -429,11 +456,7 @@
           sub.textContent = item.subtitle;
           card.appendChild(sub);
         }
-        var open = document.createElement("a");
-        open.className = "btn btn-glow btn-sm btn-block";
-        open.href = bookHref(item);
-        open.textContent = "Open the book";
-        card.appendChild(open);
+        card.appendChild(buyButton(item, formats));
         grid.appendChild(card);
       });
       wrap.appendChild(head);

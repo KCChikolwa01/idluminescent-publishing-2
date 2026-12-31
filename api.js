@@ -199,14 +199,26 @@
       if (h3) { parent.appendChild(el("h3", "api-subhead", h3[1].trim())); continue; }
       if (h2) { parent.appendChild(el("h2", "api-subhead", h2[1].trim())); continue; }
       if (h1) { parent.appendChild(el("h2", "api-subhead", h1[1].trim())); continue; }
-      var cta = line.match(/^[\"“']?((?:Read|Listen|Open|View)[^\"“”']{0,48})[\"”']?\s*\((.+?)\s+(https?:\/\/\S+?)\)?\s*$/i);
-      if (cta) {
-        var href = cta[3].replace(/[)\]}.,;:]+$/, "");
+      var ctaLabel = "", ctaHref = "";
+      var ctaQuoted = line.match(/^[\"“']((?:Read|Listen|Open|View)[^\"“”']{0,80})[\"”']\s*\(\s*(https?:\/\/[^\s)]+)\s*\)\s*$/i);
+      var ctaPlain = line.match(/^((?:Read|Listen|Open|View)[^()]{0,80}?)\s*\(\s*(https?:\/\/[^\s)]+)\s*\)\s*$/i);
+      var ctaTriple = line.match(/^[\"“']?((?:Read|Listen|Open|View)[^\"“”']{0,80})[\"”']?\s*\((.+?)\s+(https?:\/\/\S+?)\)?\s*$/i);
+      if (ctaQuoted) {
+        ctaLabel = ctaQuoted[1].trim();
+        ctaHref = ctaQuoted[2].replace(/[)\]}.,;:]+$/, "");
+      } else if (ctaPlain) {
+        ctaLabel = ctaPlain[1].trim();
+        ctaHref = ctaPlain[2].replace(/[)\]}.,;:]+$/, "");
+      } else if (ctaTriple && ctaTriple[3]) {
+        ctaLabel = ctaTriple[1].trim();
+        ctaHref = ctaTriple[3].replace(/[)\]}.,;:]+$/, "");
+      }
+      if (ctaLabel && ctaHref) {
         var button = document.createElement("a");
         button.className = "btn btn-glow btn-sm api-letter-btn";
-        button.href = href;
-        button.textContent = cta[1].trim() + " — " + cta[2].trim();
-        if (href.indexOf("idluminescent.co.za") === -1) {
+        button.href = ctaHref;
+        button.textContent = ctaLabel;
+        if (ctaHref.indexOf("idluminescent.co.za") === -1) {
           button.target = "_blank";
           button.rel = "noopener noreferrer";
         }

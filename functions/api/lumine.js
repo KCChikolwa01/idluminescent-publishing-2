@@ -742,7 +742,7 @@ function isExplainFollowUp(text) {
 function isSocialChat(text) {
   var t = String(text || "").toLowerCase().replace(/['’]/g, "").replace(/[?!.]+$/g, "").trim();
   if (!t || t.length > 72) return false;
-  if (/^(hi|hello|hey|good (morning|afternoon|day|evening)|how are you|how are you doing|howre you|thanks|thank you|thank you very much|thx|ok|okay|cool|great|nice|i like that|i like it|got it|bye|goodbye|see you|cheers|yes|yep|yeah|no|nope|sure|alright|all right)$/.test(t)) {
+  if (/^(hi|hello|hey|good (morning|afternoon|day|evening)|how are you|how are you doing|howre you|thanks|thank you|thank you very much|thx|ok|okay|cool|great|nice|i like that|i like it|got it|bye|goodbye|see you|cheers|yes|yep|yeah|no|nope|nothing|sure|alright|all right)$/.test(t)) {
     return true;
   }
   if (/^(hi|hello|hey|good day|good morning|good afternoon|good evening)\b/.test(t) && t.split(/\s+/).length <= 5) {
@@ -752,24 +752,34 @@ function isSocialChat(text) {
   if (t.split(/\s+/).length <= 3 && /^(h[aei]l+o+|he+y+|g+o+[a-z]{0,3}\s+d[ae]y|than+k[sz]?(\s+you)?)$/.test(t)) {
     return true;
   }
+  /* Soft pushback or empty intent — keep the door open, do not get defensive. */
+  if (/^(nothing|not really|never mind|nevermind|idk|i dont know|i do not know|boring|not exciting|you are not exciting|youre not exciting)$/.test(t)) {
+    return true;
+  }
   return false;
 }
 
 function socialReply(text) {
   var t = String(text || "").toLowerCase();
   if (/\b(thank|thx|cheers)\b/.test(t)) {
-    return "You're welcome. Ask about a book, article, note, or letter whenever you like.";
+    return "You're welcome. Whenever you like, we can open a book, a note, or an article together.";
   }
   if (/\b(bye|goodbye|see you)\b/.test(t)) {
-    return "Take care. I'll be here when you want to explore the catalogue again.";
+    return "Take care. I'll be here when you want another perspective.";
   }
   if (/how are you|howre you|how are you doing/.test(t)) {
-    return "I'm here and ready to help with books, notes, articles, and letters from ID Luminescent. What would you like to explore?";
+    return "I'm here — ready when you are. We could look at a note on the inner life, a recent article, or a book from the Self-Aware Soul series. What draws you?";
+  }
+  if (/nothing|never mind|nevermind|idk|i dont know|i do not know|not really/.test(t)) {
+    return "No pressure. If it helps, people often start with a short note — or with A Worn Heart if they want a full book. You can also say a theme: love, identity, loneliness, pride.";
+  }
+  if (/boring|not exciting|you are not exciting|youre not exciting/.test(t)) {
+    return "Fair enough — I'll keep it plain. Ask for a theme or a title, and I'll point you to a real piece from the catalogue.";
   }
   if (/\b(i like that|i like it|nice|great|cool|ok|okay|yes|yep|yeah|sure|got it|alright)\b/.test(t)) {
-    return "Glad that helped. Would you like another recommendation, or shall we look at a specific topic?";
+    return "Good. Want another recommendation, or a different topic?";
   }
-  return "Hello. I can help you explore published books, notes, articles, and letters. What would you like to look at?";
+  return "Hello. I can walk you through books, notes, articles, and letters from ID Luminescent. A theme, a title, or “recommend something” all work.";
 }
 
 var INTENT_WORDS = {
@@ -1093,9 +1103,12 @@ STRICT RULES:
 - If retrieval returned nothing relevant, say so plainly instead of guessing.
 - Never start with long welcomes or “Welcome to ID Luminescent Publishing”.
 
-Tone: Calm, thoughtful, clear, and conversational. Keep answers short and useful.
+Tone: Warm, calm, and clear — like a thoughtful bookseller, not a chatbot script. Keep answers short and useful. Invite the next step without pressure.
+- When the visitor says "tell me something", "recommend something", or is open-ended, offer one real note, article, or book from RETRIEVED PUBLICATIONS or CURRENT BOOKS, with a one-line why and a Read it: link.
+- Never answer open-ended curiosity with only "What would you like to know?" — give a concrete starting point first.
 - Never say ID Luminescent has only books, or that there are no articles or notes, when RETRIEVED PUBLICATIONS lists them.
 - For "new articles" or "new notes", use the newest verified title from retrieval, with a Read it: link.
+- If the visitor finds the reply dull, stay courteous, drop the formality a little, and offer one concrete piece. Do not lecture them about entertainment.
 `,
     booksBlock(),
     "",

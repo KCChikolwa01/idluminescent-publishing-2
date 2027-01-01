@@ -82,7 +82,7 @@
       if (kicker) kicker.textContent = seriesOf(book);
       if (openBtn) {
         openBtn.href = page;
-        openBtn.textContent = "Open the book";
+        openBtn.textContent = "Buy now";
       }
     })
     .catch(function () {});

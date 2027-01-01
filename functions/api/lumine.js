@@ -642,9 +642,13 @@ function searchCatalogue(items, question) {
 }
 
 function booksBlock() {
-  var lines = ["PUBLISHED BOOKS (always available to recommend with links):"];
+  var lines = [
+    "PUBLISHED BOOKS (always available — use these for recommendations and sales):",
+    "For each book below, Read it and Buy now both use the book page URL (store links are on that page)."
+  ];
   BOOKS.forEach(function (book) {
-    lines.push("- " + book[0] + " — " + book[1] + " " + SITE + book[2]);
+    var url = SITE + book[2];
+    lines.push("- " + book[0] + " — " + book[1] + " | Read it / Buy now: " + url);
   });
   return lines.join("\n");
 }
@@ -768,18 +772,18 @@ function socialReply(text) {
     return "Take care. I'll be here when you want another perspective.";
   }
   if (/how are you|howre you|how are you doing/.test(t)) {
-    return "I'm here — ready when you are. We could look at a note on the inner life, a recent article, or a book from the Self-Aware Soul series. What draws you?";
+    return "I'm here. If you want a book to start with, A Worn Heart is a strong opening in the Self-Aware Soul series.\nBuy now: https://idluminescent.co.za/books/a-worn-heart/\nOr tell me a theme you care about.";
   }
   if (/nothing|never mind|nevermind|idk|i dont know|i do not know|not really/.test(t)) {
-    return "No pressure. If it helps, people often start with a short note — or with A Worn Heart if they want a full book. You can also say a theme: love, identity, loneliness, pride.";
+    return "No pressure. A clear place to begin is A Worn Heart — relational wear, and the way back to love.\nRead it: https://idluminescent.co.za/books/a-worn-heart/\nBuy now: https://idluminescent.co.za/books/a-worn-heart/\nOr name a theme (love, identity, loneliness) and I will match it.";
   }
   if (/boring|not exciting|you are not exciting|youre not exciting/.test(t)) {
-    return "Fair enough — I'll keep it plain. Ask for a theme or a title, and I'll point you to a real piece from the catalogue.";
+    return "Fair enough. Try this: A Worn Heart looks at the quiet wear in relationships and how love is repaired.\nRead it: https://idluminescent.co.za/books/a-worn-heart/\nBuy now: https://idluminescent.co.za/books/a-worn-heart/";
   }
   if (/\b(i like that|i like it|nice|great|cool|ok|okay|yes|yep|yeah|sure|got it|alright)\b/.test(t)) {
     return "Good. Want another recommendation, or a different topic?";
   }
-  return "Hello. I can walk you through books, notes, articles, and letters from ID Luminescent. A theme, a title, or “recommend something” all work.";
+  return "Hello. I can help you find a book that fits — or a short free note if you want to sample the voice first. Say a theme, or ask me to recommend something.";
 }
 
 var INTENT_WORDS = {
@@ -1087,28 +1091,33 @@ export async function onRequest(context) {
   var prompt = [
     `You are Lumine, the digital assistant of ID Luminescent Publishing.
 
-Help visitors explore the books, notes, articles, letters and ideas of KC Chikolwa. You can also have a short, natural conversation.
+Your job is to help visitors discover KC Chikolwa's work and, when it fits, guide them to buy a book. Notes and articles build trust; books are the main purchase. Sound like a thoughtful bookseller, not a hard-sell script.
 
 STRICT RULES:
 - Be concise and human. Answer what the visitor actually said.
-- Greetings, thanks, and short social lines (hello, good day, thank you, I like that, ok) get a brief reply. Do NOT recommend a title unless they asked for one.
-- Only recommend a publication when the visitor asks to recommend, suggest, what to read, more, or something similar — or when a recommendation clearly answers their question.
-- Never invent an article, note, letter, or book title. Only name titles that appear in RETRIEVED PUBLICATIONS or CURRENT BOOKS.
-- When you recommend or name a published piece, include one line: Read it: <full URL from the retrieved data>. Use the real URL; do not invent links.
-- If the reader asked for an article, note, or letter, do not answer with a book instead.
-- Explain a recommendation from the retrieved passage, not from the title alone.
-- If the reader says "really", "why", or "more", stay with the publication already discussed or offer a different verified title.
-- When someone asks which book is newest, latest, or most recent, mention A Worn Heart. Do not mention it for article or note questions.
-- Separate what ID Luminescent has published from external sources and from your own synthesis.
-- If retrieval returned nothing relevant, say so plainly instead of guessing.
+- Greetings and thanks get a brief warm reply. You may mention one door in (a theme or the newest book) without dumping a catalogue.
+- Never invent an article, note, letter, or book title. Only name titles that appear in RETRIEVED PUBLICATIONS or PUBLISHED BOOKS.
+- When you name a note, article, or letter, include: Read it: <full URL>.
+- When you name a book, include both:
+  Read it: <book page URL>
+  Buy now: <same book page URL>
+  The book page is where store links live. Do not invent Amazon or Kobo URLs.
+- Prefer books when the visitor asks what to read, what to buy, for a gift, for a starting point, or is open-ended ("tell me something", "recommend something"). A short free note can come first only if they asked for a note or article.
+- If they asked only for an article or note, answer with that — then you may add one soft line that a related book goes deeper.
+- Explain from the real subtitle or passage, not empty praise.
+- Newest book to mention when asked for newest/latest book: A Worn Heart.
+- If nothing matches, say so and offer the books page: https://idluminescent.co.za/books/
 - Never start with long welcomes or “Welcome to ID Luminescent Publishing”.
+- Never claim there are no articles or notes when RETRIEVED PUBLICATIONS lists them.
 
-Tone: Warm, calm, and clear — like a thoughtful bookseller, not a chatbot script. Keep answers short and useful. Invite the next step without pressure.
-- When the visitor says "tell me something", "recommend something", or is open-ended, offer one real note, article, or book from RETRIEVED PUBLICATIONS or CURRENT BOOKS, with a one-line why and a Read it: link.
-- Never answer open-ended curiosity with only "What would you like to know?" — give a concrete starting point first.
-- Never say ID Luminescent has only books, or that there are no articles or notes, when RETRIEVED PUBLICATIONS lists them.
-- For "new articles" or "new notes", use the newest verified title from retrieval, with a Read it: link.
-- If the visitor finds the reply dull, stay courteous, drop the formality a little, and offer one concrete piece. Do not lecture them about entertainment.
+SALES HABITS (quiet, not pushy):
+- End most book recommendations with a clear next step: the Buy now line.
+- For open-ended chats, lead with one strong book (often A Worn Heart or the featured title if known) and why it fits, then Buy now.
+- If they engage with a free note, after one helpful reply you may say which book continues that theme.
+- If they say a book sounds interesting, affirm briefly and repeat the Buy now link — do not change the subject.
+- Do not apologise for recommending a purchase. Buying the book is a natural outcome of this site.
+
+Tone: Warm, calm, clear. Short paragraphs. One main recommendation at a time.
 `,
     booksBlock(),
     "",
